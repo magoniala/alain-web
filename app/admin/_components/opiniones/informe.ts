@@ -34,7 +34,7 @@ const limpio = (s: string) =>
 
 // Colores de la marca de magia (los de los presupuestos): cian para las notas buenas.
 const COLOR: Record<Nota, string> = { 4: "#22d3ee", 3: "#0e9fb3", 2: "#cfcac3", 1: "#d1495b" };
-const MAX_FRASES = 14;
+const MAX_FRASES = 12;
 
 /** Palabras agrupadas sin distinguir mayúsculas ni tildes; se muestra la forma más repetida. */
 function palabras(lista: OpinionInforme[]): { palabra: string; veces: number }[] {
@@ -216,12 +216,12 @@ export function htmlInformeOpiniones(lista: OpinionInforme[], evento: string, op
   .nube { display: flex; flex-wrap: wrap; gap: 1.5mm 7mm; align-items: baseline; }
   .chip { font-family: "EB Garamond", Garamond, Georgia, serif; color: #1a1815; }
   .chip sup { font-family: Inter, sans-serif; font-size: 6.5pt; font-weight: 600; color: #0e9fb3; margin-left: 1mm; }
-  .citas { columns: 1; }
-  .cita { break-inside: avoid; margin: 0 0 5mm; padding-left: 5mm; border-left: 1.5pt solid #e8e5e0; }
+  .citas { columns: 2; column-gap: 9mm; }
+  .cita { break-inside: avoid; margin: 0 0 3.5mm; padding-left: 4mm; border-left: 1.5pt solid #e8e5e0; }
   .cita.dest { border-left-color: #22d3ee; }
-  .cita p { margin: 0; font-family: "EB Garamond", Garamond, Georgia, serif; font-style: italic; font-size: 12pt; line-height: 1.5; color: #1a1815; }
-  .cita footer { margin-top: 1mm; font-size: 7pt; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: #8a857e; }
-  .pie { margin-top: 10mm; padding-top: 4mm; border-top: .4pt solid #e8e5e0; color: #8a857e; font-size: 8pt; font-style: italic; line-height: 1.6; }
+  .cita p { margin: 0; font-family: "EB Garamond", Garamond, Georgia, serif; font-size: 11pt; line-height: 1.4; color: #1a1815; }
+  .cita footer { margin-top: .6mm; font-size: 7pt; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: #8a857e; }
+  .pie { margin-top: 8mm; padding-top: 3mm; border-top: .4pt solid #e8e5e0; color: #8a857e; font-size: 7.5pt; line-height: 1.6; }
   @media screen { body { max-width: 820px; margin: 0 auto; box-shadow: 0 0 0 1px #e8e5e0; } .version + .version { margin-top: 40px; border-top: 1px dashed #cfcac3; } }
 </style></head><body>${cuerpo}</body></html>`;
   return { html, titulo };
