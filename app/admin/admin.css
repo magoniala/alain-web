@@ -129,3 +129,81 @@
     }
   }
 }
+
+/* ==========================================================================
+ * Segunda pasada (29-11-2026): claridad de un vistazo y móvil.
+ * ========================================================================== */
+
+/* Foco de teclado visible en todo (los botones no lo traían). */
+.admin :where(button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--admin-amber);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .admin :where(h2) {
+    letter-spacing: -0.01em;
+  }
+
+  /* Pantallas táctiles: objetivos de 40 px, centrados, sin pisar a las
+     utilidades (esto va por debajo, así que flex/block/w-full siguen
+     mandando). */
+  @media (pointer: coarse) {
+    .admin :where(button, summary) {
+      min-height: 40px;
+    }
+    .admin :where(button:not([class*="flex"]):not([class*="block"]):not([class*="grid"]):not([class*="absolute"])) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .admin :where(input:not([type="checkbox"]):not([type="radio"]), select) {
+      min-height: 44px;
+    }
+    .admin :where(input[type="checkbox"], input[type="radio"]) {
+      width: 1.15rem;
+      height: 1.15rem;
+    }
+  }
+}
+
+/* Móvil: nada por debajo de 13 px y 16 px en campos (iOS hace zoom si no). */
+@media (max-width: 1023px) {
+  .admin .text-\[0\.65rem\],
+  .admin .text-\[0\.68rem\],
+  .admin .text-\[0\.7rem\],
+  .admin .text-\[0\.72rem\],
+  .admin .text-\[0\.75rem\] {
+    font-size: 0.8125rem;
+  }
+  .admin .text-\[0\.78rem\],
+  .admin .text-\[0\.8rem\],
+  .admin .text-\[0\.82rem\] {
+    font-size: 0.875rem;
+  }
+  .admin input:not([type="checkbox"]):not([type="radio"]),
+  .admin select,
+  .admin textarea {
+    font-size: 16px;
+  }
+}
+
+/* Hoja de navegación del móvil */
+.admin-sheet {
+  box-shadow: 0 -20px 50px -20px rgba(15, 34, 64, 0.35);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-sheet {
+    animation: adminSheet 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes adminSheet {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}

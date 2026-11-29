@@ -32,8 +32,8 @@ const limpio = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-// Colores de la marca de magia (los de /magic): fondo casi negro, texto hueso y cian.
-const COLOR: Record<Nota, string> = { 4: "#2ED3E6", 3: "#1B8E9C", 2: "#6B6B70", 1: "#D1495B" };
+// Colores de la marca de magia (los de los presupuestos): cian para las notas buenas.
+const COLOR: Record<Nota, string> = { 4: "#22d3ee", 3: "#0e9fb3", 2: "#cfcac3", 1: "#d1495b" };
 const MAX_FRASES = 14;
 
 /** Palabras agrupadas sin distinguir mayúsculas ni tildes; se muestra la forma más repetida. */
@@ -60,6 +60,8 @@ const IDIOMAS: Idioma[] = ["eu", "es"]; // primero euskera, después castellano 
 
 // Textos del informe. El euskera lo revisa Alain.
 const T: Record<Idioma, {
+  kicker: string;
+  rol: string;
   sub: (fecha: string) => string;
   familias: string;
   llego: (n: number) => string;
@@ -74,6 +76,8 @@ const T: Record<Idioma, {
   pie: (seleccion: boolean) => string;
 }> = {
   eu: {
+    kicker: "Iritzia",
+    rol: "Magoa",
     sub: (f) => `Publikoaren iritzia · ${f}`,
     familias: "familiak erantzun dute",
     llego: (n) => `iritzia ${n} familiari eskatu zaie mezu bitartez`,
@@ -88,6 +92,8 @@ const T: Record<Idioma, {
     pie: (s) => `Ekitaldiaren ondoren iritzi-formularioarekin jasotako erantzunak, euskaraz eta gaztelaniaz. Txosten anonimoa: izenik eta helbide elektronikorik gabe. Esaldiak publikoak idatzi zituen bezala daude${s ? " (hautaketa)" : ""}.`,
   },
   es: {
+    kicker: "Opinión del público",
+    rol: "Mago",
     sub: (f) => `Qué opinó el público · informe del ${f}`,
     familias: "familias responden",
     llego: (n) => `el mail de opinión llegó a ${n} familias`,
@@ -158,57 +164,65 @@ export function htmlInformeOpiniones(lista: OpinionInforme[], evento: string, op
     const citas = fs.map((f) => `<blockquote class="cita${f.destacada ? " dest" : ""}"><p>«${esc(f.texto)}»</p><footer>${esc(f.quien === "peques" ? tx.peques : tx.adultos)}</footer></blockquote>`).join("");
     return `<article class="version" lang="${i}">
   <header>
-    <p class="marca">Niala</p>
+    <p class="marca"><b>Niala</b> · ${esc(tx.kicker)}</p>
     <h1>${esc(evento)}</h1>
     <p class="sub">${esc(tx.sub(fechaDe(ahora, i)))}</p>
+    <p class="by">Alain Zulaika<span class="role">${esc(tx.rol)}</span></p>
   </header>
+  <div class="cuerpo">
   <section class="tiles">${tiles.map((x) => `<div class="tile"><p class="cifra">${x.cifra}</p><p class="texto">${esc(x.texto)}</p>${x.extra ? `<p class="extra">${esc(x.extra)}</p>` : ""}</div>`).join("")}</section>
   <h2>${esc(tx.queTal)}</h2>
   <section class="barras">${barras}</section>
   ${ps.length ? `<h2>${esc(tx.palabra)}</h2><section class="nube">${nube}</section>` : ""}
   ${fs.length ? `<h2>${esc(tx.gusto)}</h2><section class="citas">${citas}</section>` : ""}
   <p class="pie">${esc(tx.pie(fs.length === MAX_FRASES))}</p>
+  </div>
 </article>`;
   };
   const cuerpo = IDIOMAS.map(version).join("");
 
   const html = `<!doctype html>
 <html lang="eu"><head><meta charset="utf-8"><title>${esc(titulo)}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  @page { size: A4; margin: 18mm 18mm 16mm; }
+  /* Mismo sistema que los presupuestos de Niala: banner negro arriba y el resto en blanco para leer cómodo. */
+  @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
-  html { background: #0B0B0C; }
-  body { margin: 0; background: #0B0B0C; font-family: "DM Sans", Inter, "Helvetica Neue", Arial, sans-serif; color: #F2F2F0; font-size: 10.5pt; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { background: #fff; }
+  body { margin: 0; font-family: Inter, "Helvetica Neue", Arial, sans-serif; color: #2a2724; font-size: 9.5pt; line-height: 1.65; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .version + .version { break-before: page; }
-  header { padding-bottom: 18px; margin-bottom: 26px; border-bottom: 1px solid rgba(46,211,230,.55); }
-  .marca { font-size: 8.5pt; letter-spacing: .4em; text-transform: uppercase; color: #2ED3E6; margin: 0 0 18px; }
-  h1 { font-size: 32pt; font-weight: 300; margin: 0; color: #F2F2F0; letter-spacing: -.035em; line-height: 1.05; }
-  .sub { color: rgba(242,242,240,.5); margin: 10px 0 0; font-size: 10.5pt; }
-  h2 { font-size: 8pt; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: rgba(242,242,240,.5); margin: 34px 0 14px; break-after: avoid; }
-  .tiles { display: flex; gap: 40px; }
-  .tile { flex: 1; padding: 0; break-inside: avoid; }
-  .cifra { font-size: 40pt; font-weight: 300; letter-spacing: -.04em; color: #F2F2F0; margin: 0; line-height: 1.05; }
-  .cifra .de { font-size: 15pt; color: rgba(242,242,240,.35); letter-spacing: 0; }
-  .texto { margin: 6px 0 0; color: #2ED3E6; font-size: 8.5pt; letter-spacing: .18em; text-transform: uppercase; }
-  .extra { margin: 4px 0 0; color: rgba(242,242,240,.45); font-size: 9pt; }
-  .barras .fila { display: flex; align-items: center; gap: 14px; margin: 11px 0; }
+  header { background: #0d0d0d; padding: 16mm 18mm 14mm; }
+  .marca { font-size: 7.5pt; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: #7d776f; margin: 0 0 9mm; }
+  .marca b { color: #22d3ee; font-weight: 600; }
+  h1 { font-family: "EB Garamond", Garamond, Georgia, serif; font-size: 30pt; font-weight: 400; line-height: 1.12; margin: 0 0 4mm; color: #fff; max-width: 150mm; }
+  .sub { color: #a5a09a; margin: 0 0 9mm; font-size: 9.5pt; line-height: 1.55; max-width: 120mm; }
+  .by { font-family: "EB Garamond", Garamond, Georgia, serif; font-size: 12pt; color: #fff; margin: 0; }
+  .by .role { color: #22d3ee; margin-left: 4mm; }
+  .cuerpo { padding: 4mm 18mm 14mm; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  h2 { font-size: 7pt; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: #6b6660; margin: 10mm 0 5mm; padding-bottom: 2mm; border-bottom: 1pt solid #22d3ee; break-after: avoid; }
+  .tiles { display: flex; gap: 14mm; margin-top: 9mm; }
+  .tile { flex: 1; break-inside: avoid; }
+  .cifra { font-family: "EB Garamond", Garamond, Georgia, serif; font-size: 34pt; font-weight: 500; color: #1a1815; margin: 0; line-height: 1.05; }
+  .cifra .de { font-size: 14pt; color: #a8a39b; }
+  .texto { margin: 2mm 0 0; font-size: 7pt; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: #6b6660; }
+  .extra { margin: 1mm 0 0; color: #8a857e; font-size: 8.5pt; }
+  .barras .fila { display: flex; align-items: center; gap: 4mm; margin: 3.2mm 0; }
   .emo { display: none; }
-  .lab { width: 170px; color: rgba(242,242,240,.8); }
-  .pista { flex: 1; height: 4px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .lab { width: 48mm; color: #4a463f; }
+  .pista { flex: 1; height: 3mm; background: #f1eeea; overflow: hidden; }
   .barra { display: block; height: 100%; }
-  .num { width: 76px; text-align: right; font-weight: 400; }
-  .suave { color: rgba(242,242,240,.35); font-weight: 400; }
-  .nube { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; }
-  .chip { color: rgba(242,242,240,.9); font-weight: 300; }
-  .chip sup { font-size: 7pt; color: #2ED3E6; margin-left: 3px; }
+  .num { width: 22mm; text-align: right; font-weight: 600; color: #1a1815; }
+  .suave { color: #a8a39b; font-weight: 400; }
+  .nube { display: flex; flex-wrap: wrap; gap: 1.5mm 7mm; align-items: baseline; }
+  .chip { font-family: "EB Garamond", Garamond, Georgia, serif; color: #1a1815; }
+  .chip sup { font-family: Inter, sans-serif; font-size: 6.5pt; font-weight: 600; color: #0e9fb3; margin-left: 1mm; }
   .citas { columns: 1; }
-  .cita { break-inside: avoid; margin: 0 0 18px; padding: 2px 0 2px 18px; border-left: 1px solid rgba(255,255,255,.18); }
-  .cita.dest { border-left-color: #2ED3E6; }
-  .cita p { margin: 0; font-style: italic; font-weight: 300; font-size: 12pt; line-height: 1.5; color: rgba(242,242,240,.92); }
-  .cita footer { margin-top: 5px; font-size: 7.5pt; letter-spacing: .2em; text-transform: uppercase; color: rgba(242,242,240,.4); }
-  .pie { margin-top: 34px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); color: rgba(242,242,240,.35); font-size: 7.5pt; }
-  @media screen { body { max-width: 780px; margin: 0 auto; padding: 32px 24px; } .version + .version { margin-top: 56px; padding-top: 40px; border-top: 1px dashed rgba(255,255,255,.2); } }
+  .cita { break-inside: avoid; margin: 0 0 5mm; padding-left: 5mm; border-left: 1.5pt solid #e8e5e0; }
+  .cita.dest { border-left-color: #22d3ee; }
+  .cita p { margin: 0; font-family: "EB Garamond", Garamond, Georgia, serif; font-style: italic; font-size: 12pt; line-height: 1.5; color: #1a1815; }
+  .cita footer { margin-top: 1mm; font-size: 7pt; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: #8a857e; }
+  .pie { margin-top: 10mm; padding-top: 4mm; border-top: .4pt solid #e8e5e0; color: #8a857e; font-size: 8pt; font-style: italic; line-height: 1.6; }
+  @media screen { body { max-width: 820px; margin: 0 auto; box-shadow: 0 0 0 1px #e8e5e0; } .version + .version { margin-top: 40px; border-top: 1px dashed #cfcac3; } }
 </style></head><body>${cuerpo}</body></html>`;
   return { html, titulo };
 }

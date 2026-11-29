@@ -99,6 +99,7 @@ export default function AdminPage() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [tab, setTab] = useState<Tab>("Newsletter");
   const [plegado, setPlegado] = useState(false);
+  const [menuMovil, setMenuMovil] = useState(false);
 
   useEffect(() => {
     // La app instalada en el móvil abre una sesión nueva cada vez: la
@@ -118,6 +119,19 @@ export default function AdminPage() {
       setPlegado(localStorage.getItem("admin_menu_plegado") === "1");
     } catch {}
   }, []);
+
+  // Hoja de navegación del móvil: Esc la cierra y el fondo no se desplaza.
+  useEffect(() => {
+    if (!menuMovil) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuMovil(false);
+    window.addEventListener("keydown", onKey);
+    const previo = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previo;
+    };
+  }, [menuMovil]);
 
   // La pestaña va en la URL: recargar deja donde estabas.
   function elegir(t: Tab) {
@@ -187,8 +201,16 @@ export default function AdminPage() {
               onChange={(e) => setPassword(e.target.value)}
               className="w-full border border-gray-300 px-4 py-3 text-[0.95rem] outline-none"
               autoFocus
+              name="password"
+              autoComplete="current-password"
+              aria-label="Contraseña"
+              aria-invalid={!!authError}
             />
-            {authError && <p className="text-sm text-[#DC2626]">{authError}</p>}
+            {authError && (
+              <p role="alert" className="text-sm text-[#DC2626]">
+                {authError} Revisa mayúsculas y vuelve a intentarlo.
+              </p>
+            )}
             <button
               type="submit"
               disabled={checking || !password}
@@ -207,27 +229,63 @@ export default function AdminPage() {
   return (
     <main className="admin min-h-screen">
       {/* Móvil: barra arriba con desplegable */}
-      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-gray-200 bg-[#f6f2ec]/90 px-4 py-3 backdrop-blur lg:hidden">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0F2240] text-[0.75rem] font-semibold text-white">AZ</span>
-        <select
-          value={tab}
-          onChange={(e) => elegir(e.target.value as Tab)}
-          className="min-w-0 flex-1 border border-gray-300 px-3 py-2 text-[0.9rem]"
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-gray-200 bg-[#f6f2ec]/92 px-3 py-2.5 backdrop-blur lg:hidden">
+        <button
+          onClick={() => setMenuMovil(true)}
+          aria-haspopup="dialog"
+          aria-expanded={menuMovil}
+          className="flex min-w-0 flex-1 items-center gap-3 border border-gray-200 bg-white px-3 py-2 text-left"
         >
-          {GRUPOS.map((g) => (
-            <optgroup key={g.titulo} label={g.titulo}>
-              {g.tabs.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-        <button onClick={logout} className="text-[0.8rem] text-gray-500">
+          <span className="text-[#C47800]">
+            <Icono tab={tab} />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-[0.95rem] font-medium text-gray-900">{tab}</span>
+          <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 8l5 5 5-5" />
+          </svg>
+        </button>
+        <button onClick={logout} className="px-3 text-[0.85rem] text-gray-500">
           Salir
         </button>
       </header>
+
+      {menuMovil && (
+        <div className="fixed inset-0 z-30 lg:hidden" role="dialog" aria-modal="true" aria-label="Elegir sección">
+          <button aria-label="Cerrar menú" onClick={() => setMenuMovil(false)} className="absolute inset-0 h-full w-full bg-[#0F2240]/45" />
+          <div className="admin-sheet absolute inset-x-0 bottom-0 max-h-[86vh] overflow-y-auto rounded-t-3xl bg-[#fbf9f5] px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-gray-300" />
+            {GRUPOS.map((g) => (
+              <div key={g.titulo} className="mb-4">
+                <p className="mb-1.5 px-1 text-[0.85rem] font-semibold text-gray-500">{g.titulo}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {g.tabs.map((t) => {
+                    const activa = tab === t;
+                    return (
+                      <button
+                        key={t}
+                        onClick={() => {
+                          elegir(t);
+                          setMenuMovil(false);
+                          window.scrollTo({ top: 0 });
+                        }}
+                        aria-current={activa ? "page" : undefined}
+                        className={`flex items-center gap-2.5 border px-3 py-3 text-left text-[0.92rem] ${
+                          activa ? "border-[#0F2240] bg-white font-medium text-[#0F2240]" : "border-gray-200 bg-white/60 text-gray-700"
+                        }`}
+                      >
+                        <span className={activa ? "text-[#C47800]" : "text-gray-400"}>
+                          <Icono tab={t} />
+                        </span>
+                        <span className="min-w-0 leading-tight">{t}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex">
         {/* Escritorio: menú lateral */}
@@ -249,7 +307,7 @@ export default function AdminPage() {
           <nav className="flex-1 overflow-y-auto px-3 pb-4">
             {GRUPOS.map((g) => (
               <div key={g.titulo} className="mt-4 first:mt-1">
-                {!plegado && <p className="mb-1 px-2.5 text-[0.7rem] font-medium uppercase text-gray-400">{g.titulo}</p>}
+                {!plegado && <p className="mb-1 px-2.5 text-[0.78rem] font-semibold text-gray-500">{g.titulo}</p>}
                 {plegado && <div className="mx-auto mb-2 h-px w-6 bg-gray-200" />}
                 {g.tabs.map((t) => {
                   const activa = tab === t;
@@ -258,11 +316,12 @@ export default function AdminPage() {
                       key={t}
                       onClick={() => elegir(t)}
                       title={plegado ? t : undefined}
-                      className={`mb-0.5 flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-[0.88rem] ${
+                      aria-current={activa ? "page" : undefined}
+                      className={`relative mb-0.5 flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-[0.9rem] ${
                         plegado ? "justify-center" : ""
                       } ${
                         activa
-                          ? "bg-white font-medium text-[#0F2240] shadow-[0_1px_3px_rgba(60,40,20,0.08)] ring-1 ring-gray-200"
+                          ? "bg-white font-medium text-[#0F2240] shadow-[0_1px_3px_rgba(60,40,20,0.08)] ring-1 ring-gray-200 before:absolute before:bottom-2 before:left-0 before:top-2 before:w-[3px] before:rounded-full before:bg-[#C47800]"
                           : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                       }`}
                     >
@@ -301,13 +360,13 @@ export default function AdminPage() {
         </aside>
 
         <div className="min-w-0 flex-1">
-          <div className={`${ancho} mx-auto px-5 pb-16 pt-6 md:px-8 md:pt-9`}>
-            <div className="mb-7">
-              <p className="text-[0.85rem] text-gray-500">
+          <div className={`${ancho} mx-auto px-4 pb-16 pt-4 md:px-8 md:pt-9`}>
+            <div className="mb-5 md:mb-7">
+              <p className="hidden text-[0.85rem] text-gray-500 md:block">
                 {saludo()}, Alain ·{" "}
                 {new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}
               </p>
-              <h1 className="mt-0.5 text-[1.75rem] font-semibold tracking-[-0.02em] text-gray-900">{tab}</h1>
+              <h1 className="mt-0.5 text-[1.75rem] font-semibold tracking-[-0.02em] text-gray-900 max-lg:sr-only">{tab}</h1>
             </div>
 
             <div key={tab} className="admin-fade">
