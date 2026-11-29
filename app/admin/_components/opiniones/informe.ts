@@ -11,7 +11,7 @@
 // - «¿Qué mejorarías?» es privado: no entra nunca.
 // - Sale lo que se ve en la lista del panel (por defecto, todo menos archivado).
 
-import { NOTAS, NOTA_EMOJI, type Nota } from "@/lib/opinion";
+import { NOTAS, type Nota } from "@/lib/opinion";
 
 export type OpinionInforme = {
   nota: Nota;
@@ -147,7 +147,7 @@ export function htmlInformeOpiniones(lista: OpinionInforme[], evento: string, op
     const barras = NOTAS.map((k) => {
       const c = cuenta(k);
       const pct = n ? (c / n) * 100 : 0;
-      return `<div class="fila"><span class="emo">${NOTA_EMOJI[k]}</span><span class="lab">${esc(tx.notas[k])}</span><span class="pista"><span class="barra" style="width:${pct.toFixed(1)}%;background:${COLOR[k]}"></span></span><span class="num">${c} <span class="suave">(${Math.round(pct)} %)</span></span></div>`;
+      return `<div class="fila"><span class="lab">${esc(tx.notas[k])}</span><span class="pista"><span class="barra" style="width:${pct.toFixed(1)}%;background:${COLOR[k]}"></span></span><span class="num">${c} <span class="suave">(${Math.round(pct)} %)</span></span></div>`;
     }).join("");
     const nube = ps
       .map((p) => {
@@ -176,38 +176,39 @@ export function htmlInformeOpiniones(lista: OpinionInforme[], evento: string, op
 <html lang="eu"><head><meta charset="utf-8"><title>${esc(titulo)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  @page { size: A4; margin: 15mm 15mm 14mm; }
+  @page { size: A4; margin: 18mm 18mm 16mm; }
   * { box-sizing: border-box; }
   html { background: #0B0B0C; }
-  body { margin: 0; background: #0B0B0C; font-family: "DM Sans", Inter, "Helvetica Neue", Arial, sans-serif; color: #F2F2F0; font-size: 10.5pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #0B0B0C; font-family: "DM Sans", Inter, "Helvetica Neue", Arial, sans-serif; color: #F2F2F0; font-size: 10.5pt; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .version + .version { break-before: page; }
-  .marca { font-size: 8.5pt; letter-spacing: .35em; text-transform: uppercase; color: #2ED3E6; margin: 0 0 10px; }
-  h1 { font-size: 27pt; font-weight: 500; margin: 0; color: #F2F2F0; letter-spacing: -.03em; line-height: 1.05; }
-  .sub { color: rgba(242,242,240,.55); margin: 8px 0 20px; font-size: 10.5pt; }
-  h2 { font-size: 8.5pt; font-weight: 500; letter-spacing: .25em; text-transform: uppercase; color: #2ED3E6; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.12); break-after: avoid; }
-  .tiles { display: flex; gap: 10px; }
-  .tile { flex: 1; border: 1px solid rgba(255,255,255,.14); padding: 14px 16px; background: rgba(255,255,255,.03); break-inside: avoid; }
-  .cifra { font-size: 30pt; font-weight: 500; letter-spacing: -.03em; color: #F2F2F0; margin: 0; line-height: 1.1; }
-  .cifra .de { font-size: 14pt; color: rgba(242,242,240,.4); }
-  .texto { margin: 2px 0 0; font-weight: 500; color: rgba(242,242,240,.85); }
-  .extra { margin: 2px 0 0; color: rgba(242,242,240,.5); font-size: 9pt; }
-  .barras .fila { display: flex; align-items: center; gap: 8px; margin: 7px 0; }
-  .emo { width: 20px; font-size: 13pt; }
-  .lab { width: 165px; color: rgba(242,242,240,.75); }
-  .pista { flex: 1; height: 10px; background: rgba(255,255,255,.08); overflow: hidden; }
+  header { padding-bottom: 18px; margin-bottom: 26px; border-bottom: 1px solid rgba(46,211,230,.55); }
+  .marca { font-size: 8.5pt; letter-spacing: .4em; text-transform: uppercase; color: #2ED3E6; margin: 0 0 18px; }
+  h1 { font-size: 32pt; font-weight: 300; margin: 0; color: #F2F2F0; letter-spacing: -.035em; line-height: 1.05; }
+  .sub { color: rgba(242,242,240,.5); margin: 10px 0 0; font-size: 10.5pt; }
+  h2 { font-size: 8pt; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: rgba(242,242,240,.5); margin: 34px 0 14px; break-after: avoid; }
+  .tiles { display: flex; gap: 40px; }
+  .tile { flex: 1; padding: 0; break-inside: avoid; }
+  .cifra { font-size: 40pt; font-weight: 300; letter-spacing: -.04em; color: #F2F2F0; margin: 0; line-height: 1.05; }
+  .cifra .de { font-size: 15pt; color: rgba(242,242,240,.35); letter-spacing: 0; }
+  .texto { margin: 6px 0 0; color: #2ED3E6; font-size: 8.5pt; letter-spacing: .18em; text-transform: uppercase; }
+  .extra { margin: 4px 0 0; color: rgba(242,242,240,.45); font-size: 9pt; }
+  .barras .fila { display: flex; align-items: center; gap: 14px; margin: 11px 0; }
+  .emo { display: none; }
+  .lab { width: 170px; color: rgba(242,242,240,.8); }
+  .pista { flex: 1; height: 4px; background: rgba(255,255,255,.07); overflow: hidden; }
   .barra { display: block; height: 100%; }
-  .num { width: 70px; text-align: right; font-weight: 500; }
-  .suave { color: rgba(242,242,240,.4); font-weight: 400; }
-  .nube { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; }
-  .chip { border: 1px solid rgba(255,255,255,.2); padding: 2px 11px; color: #F2F2F0; }
-  .chip sup { font-size: 7pt; color: #2ED3E6; margin-left: 2px; }
-  .citas { columns: 2; column-gap: 14px; }
-  .cita { break-inside: avoid; margin: 0 0 10px; padding: 9px 13px; border-left: 2px solid rgba(255,255,255,.2); background: rgba(255,255,255,.03); }
+  .num { width: 76px; text-align: right; font-weight: 400; }
+  .suave { color: rgba(242,242,240,.35); font-weight: 400; }
+  .nube { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; }
+  .chip { color: rgba(242,242,240,.9); font-weight: 300; }
+  .chip sup { font-size: 7pt; color: #2ED3E6; margin-left: 3px; }
+  .citas { columns: 1; }
+  .cita { break-inside: avoid; margin: 0 0 18px; padding: 2px 0 2px 18px; border-left: 1px solid rgba(255,255,255,.18); }
   .cita.dest { border-left-color: #2ED3E6; }
-  .cita p { margin: 0; font-style: italic; font-size: 10.5pt; color: rgba(242,242,240,.88); }
-  .cita footer { margin-top: 4px; font-size: 7.5pt; letter-spacing: .15em; text-transform: uppercase; color: rgba(242,242,240,.45); }
-  .pie { margin-top: 24px; color: rgba(242,242,240,.4); font-size: 8pt; }
-  @media screen { body { max-width: 780px; margin: 0 auto; padding: 24px 20px; } .version + .version { margin-top: 48px; padding-top: 32px; border-top: 1px dashed rgba(255,255,255,.2); } }
+  .cita p { margin: 0; font-style: italic; font-weight: 300; font-size: 12pt; line-height: 1.5; color: rgba(242,242,240,.92); }
+  .cita footer { margin-top: 5px; font-size: 7.5pt; letter-spacing: .2em; text-transform: uppercase; color: rgba(242,242,240,.4); }
+  .pie { margin-top: 34px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); color: rgba(242,242,240,.35); font-size: 7.5pt; }
+  @media screen { body { max-width: 780px; margin: 0 auto; padding: 32px 24px; } .version + .version { margin-top: 56px; padding-top: 40px; border-top: 1px dashed rgba(255,255,255,.2); } }
 </style></head><body>${cuerpo}</body></html>`;
   return { html, titulo };
 }
