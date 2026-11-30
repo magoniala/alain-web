@@ -53,3 +53,6 @@ scripts/charlas/espejo-launchd/espejo.log
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
 .claude/backup-claude-md-antiguo.txt
+
+# Directorios de contactos descargados (CSV de trabajo, no van al repo)
+_directorios/
