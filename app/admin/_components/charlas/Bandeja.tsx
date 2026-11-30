@@ -309,6 +309,11 @@ export default function Bandeja({ centros, onCambio, guiones, avisoGuiones }: { 
           {leyendo ? "Trabajando…" : "Leer buzón ahora"}
         </button>
         <span className="text-gray-500">Última lectura: {fechaHora(datos.ultima_lectura) || "nunca"}</span>
+        {datos.huerfanos.length > 0 && (
+          <a href="#sin-emparejar" className="rounded-full bg-amber-500 px-3 py-1 font-semibold text-white">
+            ⚠️ {datos.huerfanos.length} sin emparejar
+          </a>
+        )}
         <span className="text-gray-500">IA: {datos.coste.hoy_usd.toFixed(2)} $ hoy · {datos.coste.ult_30_dias_usd.toFixed(2)} $ en 30 días</span>
         <label className={`ml-auto flex items-center gap-2 px-3 py-1.5 ${prueba ? "bg-amber-100 text-amber-900" : "bg-emerald-50 text-emerald-900"}`}>
           <input type="checkbox" checked={prueba} onChange={(e) => cambiarConfig("modo_prueba", e.target.checked)} />
@@ -330,6 +335,25 @@ export default function Bandeja({ centros, onCambio, guiones, avisoGuiones }: { 
         </div>
       )}
       {aviso && <p className="text-[0.85rem] text-gray-800">{aviso}</p>}
+
+      {/* «Sin emparejar», arriba (30-11-2026): respuestas que no entran solas en ninguna ficha (p. ej. sin firma ni centro).
+          Antes iban al final y Alain no las veía; si no se asocian aquí, se quedan sin contestar. */}
+      {datos.huerfanos.length > 0 && (
+        <section id="sin-emparejar" className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
+          <h2 className="mb-1 flex items-center gap-2 text-[0.95rem] font-semibold text-amber-900">
+            ⚠️ Sin emparejar
+            <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[0.75rem] font-semibold text-white">{datos.huerfanos.length}</span>
+          </h2>
+          <p className="mb-3 text-[0.8rem] text-amber-900/80">
+            {datos.huerfanos.length === 1 ? "Hay una respuesta que no ha entrado sola" : `Hay ${datos.huerfanos.length} respuestas que no han entrado solas`} en ninguna ficha (dominio compartido, correo nuevo sin hilo, sin firma…). Si no se asocian aquí, se quedan sin contestar; no hace falta ir al correo. Asocia cada una a su ficha (centro o ayuntamiento) y la dirección queda aprendida; si no es de charlas, «No es de charlas».
+          </p>
+          <div className="space-y-3">
+            {datos.huerfanos.map((h) => (
+              <Huerfano key={h.id} h={h} centros={centros} accion={accion} alTerminar={() => { cargar(); onCambio(); }} />
+            ))}
+          </div>
+        </section>
+      )}
       <UltimosCambios key={datos.recientes?.[0]?.id ?? "vacio"} recientes={datos.recientes ?? []} accion={accion} alTerminar={() => { cargar(); onCambio(); }} />
       {datos.error_tareas && <p className="text-[0.85rem] text-[#DC2626]">Error cargando tareas: {datos.error_tareas}</p>}
 
@@ -388,18 +412,6 @@ export default function Bandeja({ centros, onCambio, guiones, avisoGuiones }: { 
       )}
 
       <Notificaciones headers={headers} />
-
-      {datos.huerfanos.length > 0 && (
-        <section>
-          <h2 className="mb-2 text-[0.95rem] font-semibold">Sin emparejar · {datos.huerfanos.length}</h2>
-          <p className="mb-3 text-[0.8rem] text-gray-500">Parecen de un centro pero no entran solos (dominio compartido, correo nuevo sin hilo…). Siguen sin leer en el buzón. Asócialos a una ficha: la dirección queda aprendida y el siguiente entra solo.</p>
-          <div className="space-y-3">
-            {datos.huerfanos.map((h) => (
-              <Huerfano key={h.id} h={h} centros={centros} accion={accion} alTerminar={() => { cargar(); onCambio(); }} />
-            ))}
-          </div>
-        </section>
-      )}
 
       {datos.errores.length > 0 && (
         <section className="rounded-2xl border border-red-200 bg-red-50 p-4 text-[0.82rem] text-red-900">
