@@ -259,7 +259,20 @@ export function decidirMagia(f: Ficha): Decision | null {
     return { tipo: "revisar_ganado", nivel: "C", conMensaje: false, instrucciones: "", cambios: {}, nota: `Cliente ganado con acción programada: "${f.proxima_accion ?? "sin texto"}". Si el evento ya se hizo, aplica la regla post-evento (segmento antiguo, 9 Aparcado, 2 meses antes del aniversario) desde la ficha.` };
   }
 
-  if (esAgencia) {
+  // Agencia que ya es cliente (Somos Experiences, Alara Bik): nada de textos en frío («¿con quién hablo?»).
+  // Aparcada o sin empezar → check-in de agencias cada 6 meses (decisión de Alain, 1-12-2026); si la
+  // conversación sigue (3 en adelante), el flujo de antiguos de más abajo (recordatorios, propuesta).
+  if (esAgencia && condicion === "antiguo" && (fase === 0 || fase === 1 || fase === 2 || fase === 9)) {
+    return {
+      tipo: "check_in",
+      nivel: "B",
+      conMensaje: true,
+      instrucciones: `Check-in semestral a una agencia de eventos que YA ha trabajado contigo (ultimo_evento: "${f.ultimo_evento ?? ""}"): mensaje corto y cercano por el canal indicado, que recuerde en una frase lo que hicisteis juntos y pregunte si tienen algo a la vista donde encaje magia. Sin presentarte como si no te conocieran, sin catálogo ni precios.`,
+      cambios: { estado: "9 Aparcado", proxima_accion: "Check-in (agencia)", fecha_proxima_accion: sumarMeses(h, 6) },
+    };
+  }
+
+  if (esAgencia && condicion !== "antiguo") {
     const nombre = primerNombre(f.responsable);
     if (fase === 0 || fase === 1 || fase === 2) {
       const m = nombre ? mailAgencia1A(nombre) : mailAgencia1B();

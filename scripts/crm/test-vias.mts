@@ -155,6 +155,17 @@ test("los antiguos siguen igual; antiguo con algo nuevo para él → primer mail
   assert.equal(d.tipo, "primer_mail_publico_nuevo");
   assert.equal(d.nivel, "C");
   assert.equal(decidirMagia({ ...nuevoParaEl, ...d.cambios })!.tipo, "recordatorio_generico");
+  // Agencia que ya es cliente: check-in con lo que hicisteis, nunca los textos en frío de agencias.
+  const agCliente = { ...base, nombre: "Alara Bik SL", tipo_entidad: "empresa", via: "fiestas", publico: "agencia", condicion: "antiguo", responsable: "Maite", ultimo_evento: "Magia Zaparrada feb 2026", fecha_ultimo_evento: "2026-02-01" };
+  for (const estado of ["0 Por contactar", "9 Aparcado"]) {
+    const d = decidirMagia({ ...agCliente, estado })!;
+    assert.equal(d.tipo, "check_in");
+    assert.match(d.instrucciones, /YA ha trabajado contigo/);
+  }
+  assert.equal(decidirMagia({ ...agCliente, estado: "4 Ha respondido" })!.tipo, "propuesta");
+  assert.doesNotMatch(decidirMagia({ ...agCliente, estado: "4 Ha respondido" })!.instrucciones, /QUÉ FORMATO/);
+  assert.equal(decidirMagia({ ...agCliente, estado: "3 Primer mensaje enviado", proxima_accion: "Recordatorio 1" })!.tipo, "recordatorio_1");
+  assert.ok(!decidirMagia({ ...agCliente, estado: "3 Primer mensaje enviado", proxima_accion: "Recordatorio 1" })!.borrador, "sin texto fijo de agencias");
   // Agencias y recuperar, como siempre.
   assert.equal(decidirMagia({ ...base, segmento: "agencia", tipo_entidad: "empresa" })!.tipo, "agencia_1b");
   assert.equal(decidirMagia({ ...base, segmento: "recuperar", estado: "9 Aparcado", ultimo_evento: "propuesta 2023" })!.tipo, "recuperacion");
