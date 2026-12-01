@@ -33,16 +33,16 @@ interface TareaAbierta {
   nota_para_alain: string | null;
   mensaje_entrante_id: string | null;
   contexto: Record<string, unknown> | null;
-  ficha: { estado: string | null } | null;
+  ficha: { estado: string | null; condicion?: string | null } | null;
 }
 
 // Tarjetas creadas antes de guardar `estado_ficha` en el contexto: la fase en la
 // que tienen sentido se deduce del tipo (como en decidirMagia).
-const PRIMER_TRAMO = new Set(["agencia_1a", "agencia_1b", "primer_contacto"]);
+const PRIMER_TRAMO = new Set(["agencia_1a", "agencia_1b", "primer_contacto", "primer_mail_publico_nuevo"]);
 function fasesDeTipo(t: TareaAbierta): number[] | null {
   if (PRIMER_TRAMO.has(t.tipo)) return [0, 1, 2];
   if (t.tipo === "localizar_contacto") return /ya escribiste a mano/i.test(t.nota_para_alain ?? "") ? [3] : [0, 1, 2];
-  if (t.tipo === "recordatorio_1" || t.tipo === "recordatorio_2") return [3];
+  if (t.tipo === "recordatorio_1" || t.tipo === "recordatorio_2" || t.tipo === "recordatorio_generico") return [3];
   if (t.tipo === "check_in") return [9];
   return null;
 }
@@ -53,6 +53,8 @@ export function motivoObsoleta(t: TareaAbierta): string | null {
   // Protocolo de eventos (lib/eventos.ts): su ciclo lo lleva el evento, no la fase de la ficha.
   if (t.tipo === "evento_paso") return null;
   if (!(t.contexto as { programada?: boolean } | null)?.programada) return null;
+  // «No contactar» (Vías F1): ninguna tarjeta programada sigue viva.
+  if (t.ficha.condicion === "no_contactar") return "la ficha es «no contactar»";
   const deshecho = (t.contexto?.deshacer as { deshecho_en?: string } | undefined)?.deshecho_en;
   if (deshecho) return null;
   const ahora = faseMagia(t.ficha.estado);
@@ -71,7 +73,7 @@ export function motivoObsoleta(t: TareaAbierta): string | null {
 export async function cerrarTareasObsoletasMagia(sb: SupabaseClient, opciones: { soloComprobar?: boolean } = {}) {
   const { data, error } = await sb
     .from("crm_tareas")
-    .select("id, tipo, estado, motivo, cambios_crm, resuelto_en, resuelto_por, nota_para_alain, mensaje_entrante_id, contexto, ficha:crm_fichas(nombre, estado)")
+    .select("id, tipo, estado, motivo, cambios_crm, resuelto_en, resuelto_por, nota_para_alain, mensaje_entrante_id, contexto, ficha:crm_fichas(nombre, estado, condicion)")
     .eq("carril", "magia")
     .in("estado", ["revisar", "pendiente", "error"]);
   if (error) throw new Error(`tareas obsoletas: ${error.message}`);

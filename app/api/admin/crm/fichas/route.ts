@@ -9,12 +9,13 @@ import { supabaseCharlas } from "@/lib/charlas";
 //   PATCH /api/admin/crm/fichas  { id, ...campos, registro?, registro_canal? }
 
 const CAMPOS_LISTA =
-  "id, carril, nombre, segmento, tipo_entidad, territorio, localidad, prioridad, estado, canal, idioma, responsable, responsable_email, responsable_tel, email, telefono, ultimo_evento, fecha_ultimo_evento, mes_temporada, mails_enviados, intentos_llamada, fecha_ultimo_contacto, proxima_accion, bloqueado_por, fecha_proxima_accion, nivel_autonomia, actualizado_en, datos";
+  "id, carril, nombre, segmento, tipo_entidad, territorio, localidad, prioridad, estado, canal, idioma, responsable, responsable_email, responsable_tel, email, telefono, ultimo_evento, fecha_ultimo_evento, mes_temporada, mails_enviados, intentos_llamada, fecha_ultimo_contacto, proxima_accion, bloqueado_por, fecha_proxima_accion, nivel_autonomia, actualizado_en, datos, via, publico, condicion, tirada";
 
 const EDITABLES = new Set([
   "estado", "segmento", "tipo_entidad", "prioridad", "canal", "idioma", "responsable", "responsable_cargo", "responsable_email", "responsable_tel",
   "email", "telefono", "web", "localidad", "territorio", "ultimo_evento", "fecha_ultimo_evento", "mes_temporada", "intentos_llamada", "mails_enviados",
   "fecha_ultimo_contacto", "proxima_accion", "bloqueado_por", "fecha_proxima_accion", "nivel_autonomia", "ficha_charlas",
+  "via", "publico", "condicion", "tirada", // Vías F1
 ]);
 
 export async function GET(req: Request) {
@@ -42,11 +43,13 @@ export async function GET(req: Request) {
   }
   const porEstado: Record<string, number> = {};
   const porSegmento: Record<string, number> = {};
-  for (const f of filas as { estado: string; segmento: string | null }[]) {
+  const porVia: Record<string, number> = {};
+  for (const f of filas as { estado: string; segmento: string | null; via?: string | null }[]) {
     porEstado[f.estado] = (porEstado[f.estado] ?? 0) + 1;
     porSegmento[f.segmento ?? "—"] = (porSegmento[f.segmento ?? "—"] ?? 0) + 1;
+    porVia[f.via ?? "—"] = (porVia[f.via ?? "—"] ?? 0) + 1;
   }
-  return NextResponse.json({ fichas: filas, por_estado: porEstado, por_segmento: porSegmento, total: filas.length });
+  return NextResponse.json({ fichas: filas, por_estado: porEstado, por_segmento: porSegmento, por_via: porVia, total: filas.length });
 }
 
 export async function PATCH(req: Request) {

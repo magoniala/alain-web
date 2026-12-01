@@ -1,5 +1,7 @@
 "use client";
 
+import type React from "react";
+
 import { useCallback, useEffect, useState } from "react";
 
 // Aprendizajes y métricas del carril charlas.
@@ -262,7 +264,7 @@ function Cifra({ titulo, valor, detalle }: { titulo: string; valor: string | num
   );
 }
 
-export function PropuestaCard({ p, ocupado, onAprobar, onDescartar }: { p: Propuesta; ocupado: boolean; onAprobar: (texto: string) => void; onDescartar: () => void }) {
+export function PropuestaCard({ p, ocupado, onAprobar, onDescartar, extra }: { p: Propuesta; ocupado: boolean; onAprobar: (texto: string) => void; onDescartar: () => void; extra?: React.ReactNode }) {
   const [texto, setTexto] = useState(p.regla);
   return (
     <div className="rounded-xl border border-gray-200 bg-[#fbf9f5] p-4">
@@ -270,6 +272,7 @@ export function PropuestaCard({ p, ocupado, onAprobar, onDescartar }: { p: Propu
       <p className="mt-1 text-[0.78rem] text-gray-500">
         {p.n_correcciones} correcciones{p.tipos?.length ? ` · tipos: ${p.tipos.join(", ")}` : ""}{p.evidencia ? ` · ${p.evidencia}` : ""}
       </p>
+      {extra}
       <div className="mt-2 flex gap-2">
         <button onClick={() => onAprobar(texto)} disabled={ocupado || !texto.trim()} className="bg-[#1a1a1a] px-3 py-1.5 text-[0.82rem] text-white disabled:opacity-50">Aprobar</button>
         <button onClick={onDescartar} disabled={ocupado} className="px-3 py-1.5 text-[0.82rem] text-gray-600 ring-1 ring-gray-300 disabled:opacity-50">Descartar</button>

@@ -45,7 +45,18 @@ interface Ficha {
   bloqueado_por: string | null;
   fecha_proxima_accion: string | null;
   nivel_autonomia: "A" | "B" | "C";
+  // Vías F1 (lib/crm-vias): qué se le vende, a quién y su historia contigo.
+  via?: string | null;
+  publico?: string | null;
+  condicion?: string | null;
+  tirada?: string | null;
 }
+const VIAS_UI: Record<string, string> = { charlas: "Charlas", fiestas: "Fiestas y cultura", empresas: "Empresas e instituciones", entrenatzaile: "Entrenatzaile", software: "Software" };
+const CONDICIONES_UI = ["nuevo", "antiguo", "recuperar", "referido", "no_contactar"];
+const PUBLICOS_UI = ["agencia", "intermediario", "empresa", "organizador", "hosteleria", "institucion", "ayuntamiento", "asociacion", "colegio", "particular"];
+/** «Fiestas y cultura · ayuntamiento · antiguo»; sin vía todavía, el segmento de antes. */
+const etiquetaVia = (f: { via?: string | null; publico?: string | null; condicion?: string | null; segmento?: string | null }) =>
+  f.via ? [VIAS_UI[f.via] ?? f.via, f.publico, f.condicion === "no_contactar" ? "🚫 no contactar" : f.condicion].filter(Boolean).join(" · ") : f.segmento;
 interface Tarea {
   id: string;
   tipo: string;
@@ -292,7 +303,7 @@ export default function MagiaTab() {
                         <span className="font-medium text-[0.92rem]">{f.nombre}</span>
                         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.72rem] ${colorEstado(f.estado)}`}>{f.estado}</span>
                       </span>
-                      <span className="text-[0.78rem] text-gray-500">{[f.segmento, f.tipo_entidad, f.localidad, f.canal].filter(Boolean).join(" · ")}{f.fecha_proxima_accion ? ` · ${fmtFecha(f.fecha_proxima_accion)}: ${f.proxima_accion ?? ""}` : ""}</span>
+                      <span className="text-[0.78rem] text-gray-500">{[etiquetaVia(f), f.tipo_entidad, f.localidad, f.canal].filter(Boolean).join(" · ")}{f.fecha_proxima_accion ? ` · ${fmtFecha(f.fecha_proxima_accion)}: ${f.proxima_accion ?? ""}` : ""}</span>
                     </button>
                   </li>
                 ))}
@@ -317,7 +328,7 @@ function TarjetaMagia({ t, accion, alTerminar }: { t: Tarea; accion: (b: Record<
   const [ocupado, setOcupado] = useState("");
   const [err, setErr] = useState("");
   // Qué pregunta está abierta en la tarjeta (sustituye a prompt(), que el panel en la app de escritorio no admite).
-  const [pregunta, setPregunta] = useState<null | "descartar" | "rehacer" | "redactar">(null);
+  const [pregunta, setPregunta] = useState<null | "descartar" | "rehacer" | "redactar" | "no_contactar">(null);
   const [crm, setCrm] = useState<FormCrm>(() => formCrmInicial(t.cambios_crm, t.tipo));
   const sinPedido = faltaPedido(pedidoDe(t.tipo), crm);
   const [para, setPara] = useState(t.destinatario ?? "");
@@ -442,7 +453,9 @@ function TarjetaMagia({ t, accion, alTerminar }: { t: Tarea; accion: (b: Record<
           </button>
         )}
         <button onClick={() => setPregunta(pregunta === "descartar" ? null : "descartar")} disabled={!!ocupado} className="px-4 py-2 text-[0.85rem] text-gray-600 ring-1 ring-gray-300 disabled:opacity-40">{ocupado === "descartar" ? "Descartando…" : "Descartar"}</button>
+        <button onClick={() => setPregunta(pregunta === "no_contactar" ? null : "no_contactar")} disabled={!!ocupado} className="px-4 py-2 text-[0.85rem] text-gray-500 ring-1 ring-gray-200 disabled:opacity-40">{ocupado === "no_contactar" ? "Marcando…" : "No quiere más mensajes"}</button>
       </div>
+      {pregunta === "no_contactar" && <PreguntaEnLinea pregunta="Ninguna vía le volverá a escribir y se cierran todas sus tarjetas (se puede deshacer en «Últimos cambios»). ¿Qué dijo? (opcional)" boton="No contactar" ocupado={!!ocupado} onCancelar={() => setPregunta(null)} onAceptar={(m) => { setPregunta(null); hacer("no_contactar", { accion: "no_contactar", id: t.id, motivo: m }); }} />}
       {pregunta === "descartar" && <PreguntaEnLinea pregunta="¿Por qué lo descartas? (opcional)" boton="Descartar la tarjeta" ocupado={!!ocupado} onCancelar={() => setPregunta(null)} onAceptar={(m) => { setPregunta(null); hacer("descartar", { accion: "descartar", id: t.id, motivo: m }); }} />}
       {pregunta === "rehacer" && <PreguntaEnLinea pregunta="¿Qué cambio quieres en el borrador?" boton="Rehacer" obligatorio ocupado={!!ocupado} onCancelar={() => setPregunta(null)} onAceptar={(i) => { setPregunta(null); hacer("rehacer", { accion: "rehacer", id: t.id, instruccion: i }); }} />}
       {pregunta === "redactar" && <PreguntaEnLinea pregunta="¿Qué quieres decirle? (opcional)" boton="Redactar" ocupado={!!ocupado} onCancelar={() => setPregunta(null)} onAceptar={(i) => { setPregunta(null); hacer("rehacer", { accion: "redactar", id: t.id, instruccion: i }); }} />}
@@ -488,7 +501,13 @@ function FichaMagia({ detalle, onGuardar }: { detalle: Detalle; onGuardar: (c: R
   const [telefono, setTelefono] = useState(f.telefono ?? "");
   const [responsable, setResponsable] = useState(f.responsable ?? "");
   const [respEmail, setRespEmail] = useState(f.responsable_email ?? "");
+  const [via, setVia] = useState(f.via ?? "");
+  const [publico, setPublico] = useState(f.publico ?? "");
+  const [condicion, setCondicion] = useState(f.condicion ?? "");
   useEffect(() => {
+    setVia(f.via ?? "");
+    setPublico(f.publico ?? "");
+    setCondicion(f.condicion ?? "");
     setEmail(f.email ?? "");
     setTelefono(f.telefono ?? "");
     setResponsable(f.responsable ?? "");
@@ -504,6 +523,9 @@ function FichaMagia({ detalle, onGuardar }: { detalle: Detalle; onGuardar: (c: R
   if (telefono.trim() !== (f.telefono ?? "")) contacto.telefono = telefono.trim();
   if (responsable.trim() !== (f.responsable ?? "")) contacto.responsable = responsable.trim();
   if (respEmail.trim() !== (f.responsable_email ?? "")) contacto.responsable_email = respEmail.trim();
+  if (via !== (f.via ?? "")) contacto.via = via;
+  if (publico !== (f.publico ?? "")) contacto.publico = publico;
+  if (condicion !== (f.condicion ?? "")) contacto.condicion = condicion;
   const cambiado = estado !== f.estado || proxima !== (f.proxima_accion ?? "") || fecha !== (f.fecha_proxima_accion ?? "") || nivel !== f.nivel_autonomia || linea.trim() !== "" || Object.keys(contacto).length > 0;
   const bloque = /<!-- mensaje-listo -->\n([\s\S]*?)<!-- \/mensaje-listo -->/.exec(f.cuerpo_antes ?? "")?.[1];
   return (
@@ -513,7 +535,7 @@ function FichaMagia({ detalle, onGuardar }: { detalle: Detalle; onGuardar: (c: R
           <div>
             <h2 className="text-[1.1rem] font-semibold leading-tight">{f.nombre}</h2>
             {fase(f.estado) === 7 && <a href={`/admin?tab=Eventos&crear=${f.id}`} className="mt-1 inline-block text-[0.8rem] text-[#0F2240] underline">📅 Crear evento con esta ficha</a>}
-            <p className="mt-1 text-[0.82rem] text-gray-500">{[f.segmento, f.tipo_entidad, f.localidad, f.canal, f.idioma, f.prioridad ? `prioridad ${f.prioridad}` : null].filter(Boolean).join(" · ")}</p>
+            <p className="mt-1 text-[0.82rem] text-gray-500">{[etiquetaVia(f), f.tipo_entidad, f.localidad, f.canal, f.idioma, f.prioridad ? `prioridad ${f.prioridad}` : null, f.tirada ? `tirada ${f.tirada}` : null].filter(Boolean).join(" · ")}</p>
           </div>
           <span className={`shrink-0 rounded-full px-2.5 py-1 text-[0.75rem] ${colorEstado(f.estado)}`}>{f.estado}</span>
         </div>
@@ -545,6 +567,24 @@ function FichaMagia({ detalle, onGuardar }: { detalle: Detalle; onGuardar: (c: R
             <option value="B">B · el sistema redacta, yo apruebo</option>
             <option value="C">C · solo yo</option>
           </select>
+        </label>
+        <label className="text-[0.8rem] text-gray-600">Vía
+          <select value={via} onChange={(e) => setVia(e.target.value)} className="mt-1 w-full border border-gray-300 px-2 py-1.5 text-[0.88rem] text-gray-900">
+            <option value="">— sin vía (se calcula sola)</option>
+            {Object.entries(VIAS_UI).filter(([k]) => k !== "entrenatzaile").map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+          </select>
+        </label>
+        <label className="text-[0.8rem] text-gray-600">Público · condición
+          <span className="mt-1 flex gap-2">
+            <select value={publico} onChange={(e) => setPublico(e.target.value)} className="w-full border border-gray-300 px-2 py-1.5 text-[0.88rem] text-gray-900">
+              <option value="">—</option>
+              {[...new Set([...PUBLICOS_UI, publico].filter(Boolean))].map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+            <select value={condicion} onChange={(e) => setCondicion(e.target.value)} className="w-full border border-gray-300 px-2 py-1.5 text-[0.88rem] text-gray-900">
+              <option value="">—</option>
+              {CONDICIONES_UI.map((x) => <option key={x} value={x}>{x === "no_contactar" ? "no contactar" : x}</option>)}
+            </select>
+          </span>
         </label>
         <label className="text-[0.8rem] text-gray-600">Email de la entidad
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="info@…" className="mt-1 w-full border border-gray-300 px-2 py-1.5 text-[0.88rem] text-gray-900" />

@@ -519,6 +519,7 @@ function TarjetaTarea({ t, prueba, accion, alTerminar, guiones, avisoGuiones, mo
   const [mensaje, setMensaje] = useState("");
   // Motivo de «Descartar» en la propia tarjeta (prompt() no funciona en el panel de la app de escritorio).
   const [pidiendoMotivo, setPidiendoMotivo] = useState(false);
+  const [pidiendoNoContactar, setPidiendoNoContactar] = useState(false);
 
   const base = opcion === "b" && alt ? { asunto: alt.asunto || t.borrador_asunto || "", texto: alt.cuerpo } : { asunto: t.borrador_asunto ?? "", texto: t.borrador_texto ?? "" };
   const editado = texto.trim() !== base.texto.trim() || asunto.trim() !== base.asunto.trim();
@@ -723,7 +724,23 @@ function TarjetaTarea({ t, prueba, accion, alTerminar, guiones, avisoGuiones, mo
             >
               Descartar
             </button>
+            <button
+              onClick={() => setPidiendoNoContactar(!pidiendoNoContactar)}
+              disabled={!!ocupado}
+              className="px-4 py-2 text-[0.85rem] text-gray-500 ring-1 ring-gray-200 disabled:opacity-40"
+            >
+              No quiere más mensajes
+            </button>
           </div>
+          {pidiendoNoContactar && (
+            <PreguntaEnLinea
+              pregunta="Pasa a 8 Perdido con «No contactar», se cierran sus tarjetas y ninguna vía le vuelve a escribir (se puede deshacer en «Últimos cambios»). ¿Qué dijo? (opcional)"
+              boton="No contactar"
+              ocupado={!!ocupado}
+              onCancelar={() => setPidiendoNoContactar(false)}
+              onAceptar={(m) => { setPidiendoNoContactar(false); hacer("no_contactar", { accion: "no_contactar", id: t.id, motivo: m }); }}
+            />
+          )}
           {pidiendoMotivo && (
             <PreguntaEnLinea
               pregunta="¿Por qué lo descartas? (opcional; ayuda a que aprenda)"

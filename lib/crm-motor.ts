@@ -21,12 +21,26 @@
 //             → "Sin respuesta: aparcar o liberar fecha" el laborable siguiente → decide Alain (MSG 01 o 9 Aparcado)
 //             Si lo último es un correo suyo, sale «Correo suyo sin respuesta» en su lugar: la secuencia se para.
 //   7 Ganado con fecha → recordatorio para Alain (cobro, confirmación, post-evento)
+//
+// Vías F1 (1-12-2026; lib/crm-vias.ts): el motor decide por vía + público + condición, no por `segmento`.
+//   · público agencia / intermediario → su protocolo (arriba), en la vía Empresas.
+//   · condición recuperar → flujo de recuperar.
+//   · condición antiguo → reactivación y recordatorios de «Antiguos» (lo único que habla de «lo que hicisteis»).
+//     Si la ficha no tiene ningún evento suyo (el cliente lo es por otra vía: un cliente de show al que se le
+//     ofrece otra cosa), es «público nuevo para él» → primer mail de nivel C, como un nuevo.
+//   · nuevo, referido o cualquier ficha sin protocolo propio → primer mail de nivel C (el referido cita quién
+//     lo recomienda), UN recordatorio genérico (Mensajes comunes · Seguimiento corto) y se aparca en 9 con
+//     «Check-in» a +6 meses. Nunca «Reactivación» (antes se colaban los textos de antiguos: el fallo del 23-11).
+//   · condición no_contactar → nada, nunca.
+//   · anti-doble contacto: una entidad (mismo dominio de email o fichas enlazadas) no recibe dos primeros mails
+//     de vías distintas en menos de 10 días laborables; el segundo se aplaza y queda apuntado en el Registro.
 
 import { tarjetaYaCreada } from "@/lib/cron-cierre";
 import { supabaseCharlas } from "./charlas";
 import { procesarMagiaConIA, type ResultadoMagia } from "./crm-ia";
 import { cerrarTareasObsoletasMagia } from "./crm-tareas-obsoletas";
 import { laborableSiguiente, leerPaso, mensajeValidez, nombreSaludo, PASO_FIN, textoPasoPedirNo } from "./presupuesto-validez";
+import { choqueDobleContacto, condicionEfectiva, dominioEntidad, publicoEfectivo, TIPOS_PRIMER_MAIL, TIPOS_PRIMER_MAIL_CHARLAS, viaEfectiva, NOMBRE_VIA, type Condicion, type PrimerMail } from "./crm-vias";
 
 export const ESTADOS_MAGIA = [
   "0 Por contactar",
@@ -103,6 +117,24 @@ export interface Ficha {
   bloqueado_por: string | null;
   nivel_autonomia: "A" | "B" | "C";
   localidad?: string | null;
+  origen?: string | null;
+  ficha_charlas?: string | null;
+  // Vías F1 (pueden venir vacías antes del relleno: se calculan con lib/crm-vias).
+  via?: string | null;
+  publico?: string | null;
+  condicion?: string | null;
+}
+
+/** Antiguo cliente que no tiene ningún evento en ESTA ficha: se le ofrece algo nuevo para él. */
+export function publicoNuevoParaEl(f: Ficha, condicion: Condicion): boolean {
+  return condicion === "antiguo" && !f.ultimo_evento && !f.fecha_ultimo_evento && (f.segmento ?? "").toLowerCase() !== "antiguo";
+}
+
+/** Cómo se aparca: el antiguo vuelve antes de su temporada (reactivación); el resto, check-in a +6 meses. */
+function aparcado(f: Ficha, condicion: Condicion, h: string): Record<string, unknown> {
+  return condicion === "antiguo" && !publicoNuevoParaEl(f, condicion)
+    ? { estado: "9 Aparcado", proxima_accion: "Reactivación", fecha_proxima_accion: antesDeTemporada(f) }
+    : { estado: "9 Aparcado", proxima_accion: "Check-in", fecha_proxima_accion: sumarMeses(h, 6) };
 }
 
 export type Canal = "mail" | "whatsapp" | "llamada" | "ninguno";
@@ -198,7 +230,16 @@ export function decidirMagia(f: Ficha): Decision | null {
   const seg = (f.segmento ?? "").toLowerCase();
   const particular = (f.tipo_entidad ?? "").toLowerCase() === "particular";
   const { canal } = canalDe(f);
+  const condicion = condicionEfectiva(f, h);
+  const publico = publicoEfectivo(f);
+  const via = viaEfectiva(f);
+  const esAgencia = publico === "agencia" || seg === "agencia";
+  const esIntermediario = publico === "intermediario" || seg === "intermediario";
+  const nuevoParaEl = publicoNuevoParaEl(f, condicion);
+  // Sin protocolo propio: ni agencia, ni intermediario, ni recuperar, ni un antiguo de esta misma vía.
+  const generico = !esAgencia && !esIntermediario && condicion !== "recuperar" && (condicion !== "antiguo" || nuevoParaEl);
 
+  if (condicion === "no_contactar") return null;
   if (fase === 8) return null;
   if (f.bloqueado_por) {
     return { tipo: "revisar_bloqueo", nivel: "C", conMensaje: false, instrucciones: "", cambios: { fecha_proxima_accion: sumar(h, 30) }, nota: `Bloqueado por "${f.bloqueado_por}". Si sigue igual, +30 días; si el bloqueo se ha resuelto, escribe tú.` };
@@ -206,7 +247,7 @@ export function decidirMagia(f: Ficha): Decision | null {
   if (pa.startsWith("esperar") || pa.startsWith("espera ")) {
     return { tipo: "seguimiento", nivel: "C", conMensaje: true, instrucciones: `La ficha dice: "${f.proxima_accion}". Ha llegado la fecha. Si procede un toque suave (Mensajes comunes · Seguimiento corto), redáctalo en dos frases por el canal de la ficha; si no procede, responder = false y propón mover la fecha.`, cambios: { fecha_proxima_accion: laborables(h, 3) }, nota: `Estabas esperando: ${f.proxima_accion}` };
   }
-  if (seg === "agencia" && canal === "llamada" && fase !== 7) {
+  if (esAgencia && canal === "llamada" && fase !== 7) {
     return { tipo: "localizar_contacto", nivel: "C", conMensaje: false, instrucciones: "", cambios: { fecha_proxima_accion: sumar(h, 3) }, nota: fase === 3 ? "Agencia sin email a la que ya escribiste a mano: toca el recordatorio único por su formulario web (texto abajo) o, si ya tienes email, ponlo en la ficha." : "Agencia sin email: localiza el email general en su web, Google Maps o Instagram y ponlo en la ficha. Si solo tiene formulario web o teléfono, manda el texto de abajo por ahí y marca «Enviado por formulario web». No se llama hasta tener contacto con nombre. Al aplicar, la fecha pasa a +3 días." };
   }
   if (canal === "llamada" && fase !== 7) {
@@ -218,7 +259,7 @@ export function decidirMagia(f: Ficha): Decision | null {
     return { tipo: "revisar_ganado", nivel: "C", conMensaje: false, instrucciones: "", cambios: {}, nota: `Cliente ganado con acción programada: "${f.proxima_accion ?? "sin texto"}". Si el evento ya se hizo, aplica la regla post-evento (segmento antiguo, 9 Aparcado, 2 meses antes del aniversario) desde la ficha.` };
   }
 
-  if (seg === "agencia") {
+  if (esAgencia) {
     const nombre = primerNombre(f.responsable);
     if (fase === 0 || fase === 1 || fase === 2) {
       const m = nombre ? mailAgencia1A(nombre) : mailAgencia1B();
@@ -264,7 +305,7 @@ export function decidirMagia(f: Ficha): Decision | null {
     }
   }
 
-  if (seg === "intermediario") {
+  if (esIntermediario) {
     return {
       tipo: "check_in",
       nivel: "B",
@@ -274,8 +315,8 @@ export function decidirMagia(f: Ficha): Decision | null {
     };
   }
 
-  if (seg === "recuperar") {
-    if (fase === 9 || fase === 0) {
+  if (condicion === "recuperar") {
+    if (fase === 9 || fase === 0 || fase === 1 || fase === 2) {
       return {
         tipo: "recuperacion",
         nivel: "B",
@@ -296,9 +337,9 @@ export function decidirMagia(f: Ficha): Decision | null {
     }
   }
 
-  // Antiguos, referidos y leads de charlas: flujo general de la Guía.
-  if (fase === 0 || fase === 1 || fase === 2 || fase === 9) {
-    if (seg === "antiguo" || fase === 9) {
+  // Antiguos de esta vía: flujo de «Antiguos» (reactivación por temporada y dos recordatorios).
+  if (condicion === "antiguo" && !nuevoParaEl) {
+    if (fase === 0 || fase === 1 || fase === 2 || fase === 9) {
       const variante = particular ? "C (particular: se pide recomendación, no repetir)" : canal === "whatsapp" ? "A (WhatsApp, trato cercano)" : "B (mail a empresa o institución)";
       return {
         tipo: "reactivacion",
@@ -311,31 +352,64 @@ export function decidirMagia(f: Ficha): Decision | null {
         nota: particular ? "Particular: se le pide una recomendación y no se persigue. Al enviar, la ficha queda aparcada hasta antes de su temporada." : undefined,
       };
     }
-    return {
-      tipo: "primer_contacto",
-      nivel: "C",
-      conMensaje: true,
-      instrucciones: `Primer contacto con este prospecto (segmento ${seg || "sin segmento"}; origen: ${"origen" in f ? String((f as Record<string, unknown>).origen ?? "") : ""}). Redacta el primer mensaje por el canal indicado según la Guía comercial y el contexto de la ficha (si hay un bloque "mensaje-listo" en el cuerpo, úsalo como base). Alain decide.`,
-      cambios: { estado: "3 Primer mensaje enviado", proxima_accion: "Recordatorio 1 (4 días laborables)", fecha_proxima_accion: laborables(h, 4) },
-    };
-  }
-  if (fase === 3) {
-    if (/recordatorio 2|último|ultimo/.test(pa)) {
+    if (fase === 3) {
+      if (/recordatorio 2|último|ultimo/.test(pa)) {
+        return {
+          tipo: "recordatorio_2",
+          nivel: "A",
+          conMensaje: true,
+          instrucciones: "Recordatorio 2, el último (Antiguos · Recordatorios / textos de las tandas), dentro del hilo: cierre amable con salida fácil, dos o tres frases, sin saludo ni firma.",
+          cambios: { estado: "9 Aparcado", proxima_accion: "Reactivación", fecha_proxima_accion: antesDeTemporada(f) },
+        };
+      }
       return {
-        tipo: "recordatorio_2",
+        tipo: "recordatorio_1",
         nivel: "A",
         conMensaje: true,
-        instrucciones: "Recordatorio 2, el último (Antiguos · Recordatorios / textos de las tandas), dentro del hilo: cierre amable con salida fácil, dos o tres frases, sin saludo ni firma.",
-        cambios: { estado: "9 Aparcado", proxima_accion: "Reactivación", fecha_proxima_accion: antesDeTemporada(f) },
+        instrucciones: "Recordatorio 1 (Antiguos · Recordatorios / textos de las tandas), dentro del hilo: una o dos frases para ir cerrando el calendario, con salida fácil. Sin saludo ni firma.",
+        cambios: { proxima_accion: "Recordatorio 2 (último), a los 7 días", fecha_proxima_accion: sumar(h, 7) },
       };
     }
-    return {
-      tipo: "recordatorio_1",
-      nivel: "A",
-      conMensaje: true,
-      instrucciones: "Recordatorio 1 (Antiguos · Recordatorios / textos de las tandas), dentro del hilo: una o dos frases para ir cerrando el calendario, con salida fácil. Sin saludo ni firma.",
-      cambios: { proxima_accion: "Recordatorio 2 (último), a los 7 días", fecha_proxima_accion: sumar(h, 7) },
-    };
+  }
+
+  // Sin protocolo propio (nuevo, referido, antiguo con algo nuevo para él…): primer mail de nivel C,
+  // un recordatorio genérico y aparcar con «Check-in». Nunca textos ni pasos de antiguos.
+  if (generico) {
+    const quien = `vía ${NOMBRE_VIA[via]}${publico ? ` · público ${publico}` : ""} · condición ${condicion}`;
+    if (fase === 0 || fase === 1 || fase === 2) {
+      const extra =
+        condicion === "referido"
+          ? ` Es un referido (origen: "${f.origen ?? ""}"): el primer mensaje dice en una frase quién le ha recomendado contactar.`
+          : nuevoParaEl
+            ? ` Ya es cliente tuyo por otra vía (${f.ficha_charlas ? `ficha enlazada ${f.ficha_charlas}` : "ver Registro"}), pero esto es nuevo para él: preséntalo como algo distinto a lo que ya conoce, sin dar por hecho que lo ha contratado.`
+            : " No es antiguo cliente: no hables de lo que hicisteis ni de repetir.";
+      return {
+        tipo: nuevoParaEl ? "primer_mail_publico_nuevo" : "primer_contacto",
+        nivel: "C",
+        conMensaje: true,
+        instrucciones: `Primer contacto con este prospecto (${quien}; origen: ${f.origen ?? ""}). Redacta el primer mensaje por el canal indicado según la Guía comercial y el contexto de la ficha (si hay un bloque "mensaje-listo" en el cuerpo, úsalo como base).${extra} Alain decide.`,
+        cambios: { estado: "3 Primer mensaje enviado", proxima_accion: "Recordatorio genérico (4 días laborables)", fecha_proxima_accion: laborables(h, 4) },
+      };
+    }
+    if (fase === 9) {
+      return {
+        tipo: "check_in",
+        nivel: "C",
+        conMensaje: true,
+        instrucciones: `Check-in a un prospecto aparcado que NO es antiguo cliente (${quien}): mensaje corto y cercano por el canal indicado, que recuerde en una frase lo último que se habló (Registro) y haga UNA pregunta fácil. No hables de "lo que hicisteis" ni de repetir: no ha habido evento. Sin catálogo ni precios.`,
+        cambios: { estado: "9 Aparcado", proxima_accion: "Check-in", fecha_proxima_accion: sumarMeses(h, 6) },
+      };
+    }
+    if (fase === 3) {
+      return {
+        tipo: "recordatorio_generico",
+        nivel: "C",
+        conMensaje: true,
+        instrucciones: "Recordatorio único (Mensajes comunes · Seguimiento corto) dentro del hilo: una o dos frases, con salida fácil y la misma pregunta del primer mensaje. Sin saludo ni firma. No es antiguo cliente: nada de \"lo que hicisteis\" ni de cerrar el calendario de este año.",
+        cambios: { estado: "9 Aparcado", proxima_accion: "Check-in", fecha_proxima_accion: sumarMeses(h, 6) },
+        nota: "Último toque: si no contesta, la ficha queda aparcada con «Check-in» a +6 meses.",
+      };
+    }
   }
   if (fase === 4) {
     return {
@@ -383,7 +457,7 @@ export function decidirMagia(f: Ficha): Decision | null {
         nivel: "C",
         conMensaje: false,
         instrucciones: "",
-        cambios: { estado: "9 Aparcado", proxima_accion: "Reactivación", fecha_proxima_accion: antesDeTemporada(f) },
+        cambios: aparcado(f, condicion, h),
         nota: "Venció el presupuesto sin respuesta y no se manda nada más. Si tenías la fecha bloqueada, manda tú MSG 01 (liberación de fecha) por el mismo hilo; si no, aplica: queda en 9 Aparcado hasta antes de su temporada (cambia la fecha aquí si prefieres otra).",
       };
     }
@@ -393,7 +467,7 @@ export function decidirMagia(f: Ficha): Decision | null {
       return { tipo: "cierre", nivel: "B", conMensaje: true, instrucciones: "Cierre suave (Mensajes comunes · Cierre suave) dentro del hilo: dos frases, sin presión, con salida fácil. Sin saludo ni firma.", cambios: { proxima_accion: "Aparcar si no contesta", fecha_proxima_accion: laborables(h, 5) } };
     }
     if (/aparcar/.test(pa)) {
-      return { tipo: "aparcar", nivel: "A", conMensaje: false, instrucciones: "", cambios: { estado: "9 Aparcado", proxima_accion: "Reactivación", fecha_proxima_accion: antesDeTemporada(f) }, nota: "Sin respuesta tras el cierre: se aparca hasta antes de su temporada." };
+      return { tipo: "aparcar", nivel: "A", conMensaje: false, instrucciones: "", cambios: aparcado(f, condicion, h), nota: condicion === "antiguo" ? "Sin respuesta tras el cierre: se aparca hasta antes de su temporada." : "Sin respuesta tras el cierre: se aparca con «Check-in» a +6 meses." };
     }
     return {
       tipo: "seguimiento",
@@ -411,6 +485,8 @@ export interface ResumenMotorMagia {
   revisados: number;
   creadas: number;
   ya_abiertas: number;
+  /** Primeros mails aplazados por el anti-doble contacto (otra vía escribió a la misma entidad hace poco). */
+  aplazadas: string[];
   errores: string[];
   pendientes_restantes: number;
 }
@@ -418,7 +494,7 @@ export interface ResumenMotorMagia {
 export async function tareasPorFechaMagia(opciones: { presupuestoMs: number }): Promise<ResumenMotorMagia> {
   const inicio = Date.now();
   const sb = supabaseCharlas();
-  const res: ResumenMotorMagia = { activo: true, revisados: 0, creadas: 0, ya_abiertas: 0, errores: [], pendientes_restantes: 0 };
+  const res: ResumenMotorMagia = { activo: true, revisados: 0, creadas: 0, ya_abiertas: 0, aplazadas: [], errores: [], pendientes_restantes: 0 };
   const { data: cfgs } = await sb.from("charlas_config").select("clave, valor").in("clave", ["magia_activo", "magia_por_dia"]);
   const cfg = Object.fromEntries((cfgs ?? []).map((c) => [c.clave, c.valor]));
   if (cfg.magia_activo === false) return { ...res, activo: false };
@@ -431,7 +507,16 @@ export async function tareasPorFechaMagia(opciones: { presupuestoMs: number }): 
   const cupo = Math.max(0, tope - (hoyYa ?? 0));
   if (!cupo) return res;
 
-  const { data: fichas } = await sb.from("crm_fichas").select("*").eq("carril", "magia").lte("fecha_proxima_accion", hoy()).not("estado", "like", "8%").order("prioridad", { ascending: true, nullsFirst: false }).order("fecha_proxima_accion");
+  const { data: fichas } = await sb
+    .from("crm_fichas")
+    .select("*")
+    .eq("carril", "magia")
+    .lte("fecha_proxima_accion", hoy())
+    .not("estado", "like", "8%")
+    .or("condicion.is.null,condicion.neq.no_contactar")
+    .order("prioridad", { ascending: true, nullsFirst: false })
+    .order("fecha_proxima_accion");
+  const primeros = await primerosMailsRecientes().catch(() => [] as PrimerMail[]);
   // Primero se cierran las tarjetas que ya no tocan (la ficha cambió de fase): si no, bloquean la que sí toca.
   await cerrarTareasObsoletasMagia(sb).catch(() => null);
   const { data: abiertas } = await sb.from("crm_tareas").select("ficha_id").eq("carril", "magia").in("estado", ["revisar", "pendiente", "aprobada"]);
@@ -452,8 +537,20 @@ export async function tareasPorFechaMagia(opciones: { presupuestoMs: number }): 
     if (Date.now() - inicio > opciones.presupuestoMs) break;
     const f = cola[i];
     res.revisados++;
+    await guardarViaCalculada(f).catch(() => null);
     let d = decidirMagia(f);
     if (!d) continue;
+    if (TIPOS_PRIMER_MAIL.has(d.tipo)) {
+      const via = viaEfectiva(f);
+      const choque = choqueDobleContacto(f, via, primeros, hoy());
+      if (choque) {
+        await aplazarPorDobleContacto(f, choque).catch((e) => res.errores.push(`${f.nombre}: ${(e as Error).message}`));
+        res.aplazadas.push(`${f.nombre} → ${choque.libre} (ya se escribió a «${choque.con.nombre}», vía ${choque.con.via}, el ${choque.con.fecha})`);
+        continue;
+      }
+      // Lo que se cree en esta pasada también cuenta para las siguientes fichas.
+      primeros.push({ via, fecha: hoy(), nombre: f.nombre, dominios: [f.email, f.responsable_email].map(dominioEntidad).filter((x): x is string => !!x), enlaces: [f.nombre] });
+    }
     if (ultimo.get(f.id) === "entrante") {
       d = { tipo: "revisar_correo", nivel: "C", conMensaje: false, instrucciones: "", cambios: { fecha_proxima_accion: sumar(hoy(), 7) }, nota: `Tocaba "${etiquetaMagia(d.tipo).toLowerCase()}", pero lo último es un correo suyo sin respuesta tuya. Decide desde la ficha.` };
     }
@@ -466,6 +563,60 @@ export async function tareasPorFechaMagia(opciones: { presupuestoMs: number }): 
   }
   res.pendientes_restantes = cola.length - i;
   return res;
+}
+
+/**
+ * Vía y condición calculadas, guardadas en la ficha cuando faltan (fichas nuevas del
+ * vault o del buscador) o cuando la condición ha cambiado por un evento hecho
+ * (post-evento.mjs pasa la ficha a segmento antiguo). Nunca pisa «no_contactar»
+ * ni una vía o un público puestos a mano.
+ */
+async function guardarViaCalculada(f: Ficha) {
+  const cambios: Record<string, unknown> = {};
+  if (!f.via) cambios.via = viaEfectiva(f);
+  if (!f.publico) {
+    const p = publicoEfectivo(f);
+    if (p) cambios.publico = p;
+  }
+  const c = condicionEfectiva(f, hoy());
+  if (f.condicion !== "no_contactar" && c !== f.condicion) cambios.condicion = c;
+  if (!Object.keys(cambios).length) return;
+  await supabaseCharlas().from("crm_fichas").update({ ...cambios, actualizado_por: "sistema" }).eq("id", f.id);
+  Object.assign(f, cambios);
+}
+
+/** Primeros mails de los últimos 21 días en todas las vías (crm_tareas y charlas_tareas). Solo lectura. */
+async function primerosMailsRecientes(): Promise<PrimerMail[]> {
+  const sb = supabaseCharlas();
+  const desde = new Date(Date.now() - 21 * 86400000).toISOString();
+  const vivas = ["enviada", "revisar", "pendiente", "aprobada"];
+  const [crm, charlas] = await Promise.all([
+    sb.from("crm_tareas").select("via, estado, destinatario, creado_en, resuelto_en, ficha:crm_fichas(nombre, via, segmento, tipo_entidad, ultimo_evento, carril, email, responsable_email, ficha_charlas)").in("tipo", [...TIPOS_PRIMER_MAIL]).in("estado", vivas).gte("creado_en", desde),
+    sb.from("charlas_tareas").select("estado, destinatario, creado_en, resuelto_en, centro:charlas_centros(nombre, ficha_cliente, email_centro, responsable_email)").in("tipo", TIPOS_PRIMER_MAIL_CHARLAS).in("estado", vivas).gte("creado_en", desde),
+  ]);
+  const uno = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
+  const dia = (t: { estado: string; creado_en: string; resuelto_en: string | null }) => (t.estado === "enviada" && t.resuelto_en ? t.resuelto_en : t.creado_en).slice(0, 10);
+  const enlace = (s: unknown) => (/\[\[([^\]|]+)/.exec(String(s ?? ""))?.[1] ?? "").trim();
+  const out: PrimerMail[] = [];
+  for (const t of (crm.data ?? []) as unknown as { via: string | null; estado: string; destinatario: string | null; creado_en: string; resuelto_en: string | null; ficha: Record<string, string | null> | Record<string, string | null>[] | null }[]) {
+    const fi = uno(t.ficha);
+    if (!fi) continue;
+    out.push({ via: t.via ?? fi.via ?? viaEfectiva(fi), fecha: dia(t), nombre: String(fi.nombre), dominios: [t.destinatario, fi.email, fi.responsable_email].map(dominioEntidad).filter((x): x is string => !!x), enlaces: [String(fi.nombre), enlace(fi.ficha_charlas)].filter(Boolean) });
+  }
+  for (const t of (charlas.data ?? []) as unknown as { estado: string; destinatario: string | null; creado_en: string; resuelto_en: string | null; centro: Record<string, string | null> | Record<string, string | null>[] | null }[]) {
+    const c = uno(t.centro);
+    if (!c) continue;
+    out.push({ via: "charlas", fecha: dia(t), nombre: String(c.nombre), dominios: [t.destinatario, c.email_centro, c.responsable_email].map(dominioEntidad).filter((x): x is string => !!x), enlaces: [String(c.nombre), enlace(c.ficha_cliente)].filter(Boolean) });
+  }
+  return out;
+}
+
+/** Anti-doble contacto: la ficha espera al primer día libre y el motivo queda en su Registro. */
+async function aplazarPorDobleContacto(f: Ficha, choque: { con: PrimerMail; libre: string }) {
+  const sb = supabaseCharlas();
+  const texto = `Primer mail aplazado al ${choque.libre.split("-").reverse().join("-")}: a esta entidad ya se le escribió por la vía ${NOMBRE_VIA[choque.con.via as keyof typeof NOMBRE_VIA] ?? choque.con.via} («${choque.con.nombre}», ${choque.con.fecha.split("-").reverse().join("-")}). Regla: dos vías no escriben a la misma entidad en menos de 10 días laborables.`;
+  await sb.from("crm_fichas").update({ fecha_proxima_accion: choque.libre, actualizado_por: "sistema" }).eq("id", f.id);
+  await sb.from("crm_interacciones").insert({ ficha_id: f.id, fecha: hoy(), canal: "Sistema", texto, orden: 600, origen: "sistema" });
 }
 
 function urgenciaMagia(tipo: string, clasificacion?: string | null): { urgencia: 1 | 2 | 3; motivo: string } {
@@ -667,6 +818,8 @@ export function etiquetaMagia(tipo: string): string {
       reactivacion: "Reactivación",
       recordatorio_1: "Recordatorio 1",
       recordatorio_2: "Recordatorio 2 (último)",
+      recordatorio_generico: "Recordatorio único (seguimiento corto)",
+      primer_mail_publico_nuevo: "Primer mail (cliente de otra vía, algo nuevo para él)",
       recuperacion: "Mensaje de recuperación",
       check_in: "Check-in",
       primer_contacto: "Primer contacto",

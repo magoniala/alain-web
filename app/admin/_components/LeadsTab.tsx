@@ -206,7 +206,7 @@ function TarjetaLead({ t, accion, alTerminar }: { t: Tarea; accion: (b: Record<s
   const [ocupado, setOcupado] = useState("");
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
-  const [caja, setCaja] = useState<"" | "contesto" | "fuera" | "descartar" | "ia">("");
+  const [caja, setCaja] = useState<"" | "contesto" | "fuera" | "descartar" | "ia" | "no_contactar">("");
   const [canalFuera, setCanalFuera] = useState("Mail");
   const [abrioWa, setAbrioWa] = useState(false);
   // Editor de la ficha para los recordatorios (sin mensaje).
@@ -374,7 +374,11 @@ function TarjetaLead({ t, accion, alTerminar }: { t: Tarea; accion: (b: Record<s
         )}
         {conMensaje && <button onClick={() => setCaja(caja === "fuera" ? "" : "fuera")} className="rounded-full px-3 py-1 text-gray-700 ring-1 ring-gray-300">Lo he enviado por otra vía</button>}
         <button onClick={() => setCaja(caja === "descartar" ? "" : "descartar")} className="rounded-full px-3 py-1 text-gray-500 ring-1 ring-gray-200">Descartar</button>
+        <button onClick={() => setCaja(caja === "no_contactar" ? "" : "no_contactar")} className="rounded-full px-3 py-1 text-gray-500 ring-1 ring-gray-200">No quiere más mensajes</button>
       </div>
+      {caja === "no_contactar" && (
+        <PreguntaEnLinea pregunta="No se le vuelve a escribir desde ninguna vía y se cierran sus tarjetas (se puede deshacer). ¿Qué dijo? (opcional)" boton="No contactar" ocupado={!!ocupado} onCancelar={() => setCaja("")} onAceptar={(x) => hacer("no_contactar", { accion: "no_contactar", id: t.id, motivo: x }, "Marcado: no se le vuelve a escribir.")} />
+      )}
       {caja === "ia" && (
         <PreguntaEnLinea pregunta="¿Alguna indicación para la IA? (opcional: p. ej. más corto, pregúntale por la rodilla)" boton="Redactar" ocupado={!!ocupado} onCancelar={() => setCaja("")} onAceptar={(x) => { setCaja(""); hacer("ia", { accion: "rehacer", id: t.id, instruccion: x }, "Borrador nuevo listo."); }} />
       )}

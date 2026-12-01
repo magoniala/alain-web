@@ -12,12 +12,14 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseFicha, renderFicha, igual, perfilDe, valorDe } from "./prospectos-lib.mjs";
+import { parseFicha, renderFicha, igual, perfilDe, valorDe, perfilSinVias } from "./prospectos-lib.mjs";
 
 
 // Qué notas escribió el propio espejo (ruta → mtime): una nota con ese mtime
 // no la ha tocado Alain, así que no cuenta como "cambiada en Obsidian".
-const ESTADO_ESPEJO = join(dirname(fileURLToPath(import.meta.url)), ".espejo-mtimes.json");
+// ESPEJO_ESTADO_DIR: otra carpeta para este estado (las pruebas con vault y Supabase simulados no tocan el de verdad).
+const DIR_ESTADO = process.env.ESPEJO_ESTADO_DIR ?? dirname(fileURLToPath(import.meta.url));
+const ESTADO_ESPEJO = join(DIR_ESTADO, ".espejo-mtimes.json");
 const escritas = (() => { try { return JSON.parse(readFileSync(ESTADO_ESPEJO, "utf8")); } catch { return {}; } })();
 function escribir(ruta, texto) {
   writeFileSync(ruta, texto, "utf8");
@@ -32,7 +34,7 @@ function guardarEstadoEspejo() {
 // nota tenía un cambio posterior al de Supabase, y un frontmatter viejo pisaba
 // el panel (Dilo Advertising, 12-11-2026: el 8 Perdido del panel volvió a
 // 0 Por contactar porque se añadió una línea al Registro desde Obsidian).
-const FOTOS_ESPEJO = join(dirname(fileURLToPath(import.meta.url)), ".espejo-fotos.json");
+const FOTOS_ESPEJO = join(DIR_ESTADO, ".espejo-fotos.json");
 const fotos = (() => { try { return JSON.parse(readFileSync(FOTOS_ESPEJO, "utf8")); } catch { return {}; } })();
 const fotoDe = (f) => Object.fromEntries(perfilDe(f).claves.map((k) => [k, valorDe(f, k)]));
 function guardarFotos() {
@@ -46,8 +48,8 @@ const tocadaEnObsidian = (ruta, actualizadoEn) => {
 // Desde el 23-11-2026 sirve para los dos carriles del CRM genérico: magia
 // (Prospectos/) y entrenatzaile (Vías/Entrenatzaile/Leads/). Mismas reglas.
 export async function espejoProspectos({ dir, url, key, comprobar = false, carril = "magia" } = {}) {
-  const perfil = perfilDe(carril);
-  const CLAVES = perfil.claves;
+  let perfil = perfilDe(carril);
+  let CLAVES = perfil.claves;
   const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   if (!url || !key) {
     const envPath = join(RAIZ, ".env.local");
@@ -88,6 +90,13 @@ export async function espejoProspectos({ dir, url, key, comprobar = false, carri
   if (cfg?.[0]?.valor === false) return { saltado: `${claveCfg} = false` };
 
   const [fichas, interacciones] = await Promise.all([todas("crm_fichas", "*", "nombre").then((f) => f.filter((x) => x.carril === carril)), todas("crm_interacciones", "*", "ficha_id,fecha,orden")]);
+  // Vías F1: hasta que se ejecute sql/crm-vias.sql, crm_fichas no tiene via/publico/condicion/tirada.
+  // Entonces el espejo las ignora (si no, un PATCH con esas columnas haría fallar la pasada).
+  if (fichas.length && !("via" in fichas[0])) {
+    perfil = perfilSinVias(perfil);
+    CLAVES = perfil.claves;
+    for (const f of fichas) f._perfil = perfil;
+  }
   const porFicha = new Map();
   for (const i of interacciones) {
     if (!porFicha.has(i.ficha_id)) porFicha.set(i.ficha_id, []);

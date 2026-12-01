@@ -30,7 +30,7 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { filaDesdeFicha } from "./prospectos-lib.mjs";
+import { filaDesdeFicha, perfilDe, perfilSinVias } from "./prospectos-lib.mjs";
 import { filaCentro, interaccionesCentro, contactosCentro, leerFichasCentro } from "../charlas/centros-lib.mjs";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -136,6 +136,10 @@ const ficherosMd = (dir) => readdirSync(dir).filter((f) => f.endsWith(".md") && 
 async function altasProspectos({ dir, rest, comprobar, informe, carril = "magia", carpeta = "Prospectos" }) {
   if (!dir || !existsSync(dir)) return;
   const existentes = await rest.todas("crm_fichas", "id,nombre,email,telefono,responsable_email,responsable_tel", `&carril=eq.${carril}`);
+  // Vías F1: via/publico/condicion/tirada del frontmatter suben como columnas cuando existen
+  // (sql/crm-vias.sql); antes de ejecutar ese SQL se ignoran para no romper el alta.
+  const conVias = await rest("crm_fichas?select=via&limit=1").then(() => true, () => false);
+  const perfil = conVias ? perfilDe(carril) : perfilSinVias(perfilDe(carril));
   const nombres = new Set(existentes.map((f) => f.nombre));
   const identidades = existentes.map((f) => identidad(f.nombre, [f.email, f.responsable_email], [f.telefono, f.responsable_tel]));
 
@@ -145,7 +149,7 @@ async function altasProspectos({ dir, rest, comprobar, informe, carril = "magia"
     if (nombres.has(nombre)) continue;
     let leido;
     try {
-      leido = filaDesdeFicha(nombre, readFileSync(join(dir, f), "utf8"), carril);
+      leido = filaDesdeFicha(nombre, readFileSync(join(dir, f), "utf8"), carril, perfil);
     } catch (e) {
       informe.errores.push({ carpeta, nombre, error: e.message });
       continue;

@@ -11,6 +11,7 @@
 import { supabaseCharlas } from "./charlas";
 import { llamarClaude } from "./charlas-ia";
 import { normalizarFaltan, type FaltaDato } from "./conocimiento-catalogo";
+import { esDeOtraVia, viaEfectiva } from "./crm-vias";
 
 export const CLASIFICACIONES_MAGIA = [
   "interesado",          // quiere repetir / le interesa: pide fecha, formato o precio
@@ -48,9 +49,14 @@ interface BloqueSystem {
   cache_control?: { type: "ephemeral"; ttl?: "5m" | "1h" };
 }
 
-async function cargarConocimientoMagia(): Promise<string> {
+/**
+ * Conocimiento del carril. Vías F1: las reglas aprendidas van en tres niveles; aquí
+ * entran las comunes ('reglas_aprendidas') y las de la vía de la ficha
+ * ('reglas_aprendidas@<via>'), nunca las de otra vía (lib/crm-vias, esDeOtraVia).
+ */
+async function cargarConocimientoMagia(via?: string | null): Promise<string> {
   const { data } = await supabaseCharlas().from("crm_conocimiento").select("clave, titulo, tipo, texto, orden").eq("carril", "magia").eq("activo", true).order("orden").order("clave");
-  return (data ?? []).map((c) => `<documento clave="${c.clave}" tipo="${c.tipo}" titulo="${c.titulo}">\n${c.texto}\n</documento>`).join("\n\n");
+  return (data ?? []).filter((c) => !esDeOtraVia(c.clave, via)).map((c) => `<documento clave="${c.clave}" tipo="${c.tipo}" titulo="${c.titulo}">\n${c.texto}\n</documento>`).join("\n\n");
 }
 
 const INSTRUCCIONES = `Eres el asistente comercial de Alain Zulaika, ilusionista (Elgoibar, Gipuzkoa) que vende shows y magia de cerca a ayuntamientos, empresas, asociaciones, hostelería y particulares. Trabajas sobre su CRM de prospectos: antiguos clientes a reactivar, propuestas antiguas a recuperar, intermediarios y referidos.
@@ -105,7 +111,8 @@ function extraerJSON(texto: string): unknown {
 const hoyMadrid = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date());
 
 export async function procesarMagiaConIA(entrada: EntradaMagia, mensajeId?: string | null): Promise<ResultadoMagia> {
-  const conocimiento = await cargarConocimientoMagia();
+  const f = entrada.ficha as { via?: string | null; segmento?: string | null; tipo_entidad?: string | null; ultimo_evento?: string | null; carril?: string | null };
+  const conocimiento = await cargarConocimientoMagia(viaEfectiva(f));
   const system: BloqueSystem[] = [
     { type: "text", text: INSTRUCCIONES.replace("{{HOY}}", hoyMadrid()) },
     { type: "text", text: `<conocimiento>\n${conocimiento}\n</conocimiento>`, cache_control: { type: "ephemeral", ttl: "1h" } },

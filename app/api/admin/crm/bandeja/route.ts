@@ -11,6 +11,7 @@ import { cargarTarea, enviarMail, aplicarCambios, etiqueta, registrarCorreccion,
 import { cerrarTareasObsoletasLeads, tareasPorFechaLeads, mejorarBorradoresLeads, procesarPendientesLeads } from "@/lib/leads-motor";
 import { redactarTareaLead } from "@/lib/leads-ia";
 import { rachasLeads } from "@/lib/autoenvio";
+import { marcarNoContactar, resumenNoContactar } from "@/lib/crm-no-contactar";
 
 // Bandeja del carril de MAGIA (fase 6a).
 //
@@ -32,6 +33,8 @@ import { rachasLeads } from "@/lib/autoenvio";
 //        ha_contestado     → { id, texto }: ha respondido (WhatsApp, Instagram…): lo apunta, pasa a 3 En conversación y cierra la tarjeta
 //        enviado_fuera     → { id, canal, texto }: lo mandó por otro camino (Mail del Mac, otro WhatsApp, Instagram)
 //        buscar_hilo       → { id }: busca en el buzón el último correo con su email para seguir en el mismo hilo
+//        no_contactar      → { id, motivo? }: «No quiere más mensajes» (magia y leads): condicion = no_contactar, cierra
+//                            todas sus tarjetas (con «Deshacer») y marca las fichas enlazadas (lib/crm-no-contactar)
 // «aplazar» pide fecha y MOTIVO en todos los carriles (decisión de Alain, 23-11).
 
 export const maxDuration = 60;
@@ -186,6 +189,11 @@ export async function POST(req: Request) {
       }
       case "deshacer":
         return NextResponse.json(await deshacer(sb, "crm", String(body.id)));
+      case "no_contactar": {
+        const t = await cargarTarea(String(body.id));
+        const r = await marcarNoContactar(sb, "crm", t.ficha_id, { tareaPulsada: t.id, motivo: typeof body.motivo === "string" ? body.motivo : undefined });
+        return NextResponse.json({ ok: true, resumen: resumenNoContactar(r) });
+      }
       case "rehacer": {
         const t = await cargarTarea(String(body.id));
         const instruccion = String(body.instruccion ?? "").trim();

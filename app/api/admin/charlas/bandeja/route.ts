@@ -11,6 +11,7 @@ import { contextoConDeshacer, deshacer, fotoFicha, recientesDeshacibles, tareaPr
 import { enviar, aplicarCambios, cargarTarea, EnvioDuplicado } from "@/lib/charlas-envio";
 import { guardarPistaParaCentros, pistasAyto } from "@/lib/ayto-municipio";
 import { pistaDeLocalidad } from "@/lib/ayto-municipio-reglas";
+import { marcarNoContactar, resumenNoContactar } from "@/lib/crm-no-contactar";
 
 // Bandeja de charlas en el panel.
 //
@@ -178,6 +179,14 @@ export async function POST(req: Request) {
       }
       case "deshacer":
         return NextResponse.json(await deshacer(supabase, "charlas", String(body.id)));
+      // «No quiere más mensajes» (Vías F1): 8 Perdido + bloqueado_por «No contactar…» (sin cambiar el esquema de
+      // charlas_centros), cierra sus tarjetas con «Deshacer» y marca la ficha enlazada de Prospectos (lib/crm-no-contactar).
+      case "no_contactar": {
+        const t = await cargarTarea(String(body.id));
+        if (!t.centro_id) throw new Error("Esta tarjeta no tiene centro.");
+        const r = await marcarNoContactar(supabase, "charlas", t.centro_id, { tareaPulsada: t.id, motivo: typeof body.motivo === "string" ? body.motivo : undefined });
+        return NextResponse.json({ ok: true, resumen: resumenNoContactar(r) });
+      }
       case "regenerar": {
         const t = await cargarTarea(String(body.id));
         if (!t.mensaje_entrante_id) throw new Error("Esta tarea no viene de un correo.");

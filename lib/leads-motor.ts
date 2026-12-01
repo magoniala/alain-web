@@ -149,7 +149,8 @@ export async function tareasPorFechaLeads(opciones: { presupuestoMs: number }): 
   } catch (e) {
     res.errores.push(`Hoja de Ruta (pasos de la reserva): ${(e as Error).message}`);
   }
-  const { data: fichas } = await sb.from("crm_fichas").select("id, nombre, estado, email, telefono, canal, proxima_accion, fecha_proxima_accion, mails_enviados, datos").eq("carril", "entrenatzaile").lte("fecha_proxima_accion", h).order("fecha_proxima_accion");
+  // «No contactar» (Vías F1): nunca se le prepara nada.
+  const { data: fichas } = await sb.from("crm_fichas").select("id, nombre, estado, email, telefono, canal, proxima_accion, fecha_proxima_accion, mails_enviados, datos").eq("carril", "entrenatzaile").lte("fecha_proxima_accion", h).or("condicion.is.null,condicion.neq.no_contactar").order("fecha_proxima_accion");
   const { data: abiertas } = await sb.from("crm_tareas").select("ficha_id").eq("carril", "entrenatzaile").in("estado", ["revisar", "pendiente", "aprobada"]);
   const conTarea = new Set((abiertas ?? []).map((t) => t.ficha_id as string));
   for (const f of (fichas ?? []) as FichaLead[]) {
@@ -227,7 +228,7 @@ async function pasosReservaHojaRuta(opciones: { presupuestoMs: number }): Promis
   const sb = supabaseCharlas();
   const ahora = new Date();
   const h = hoy();
-  const { data: fichas } = await sb.from("crm_fichas").select("id, nombre, estado, email, telefono, canal, proxima_accion, fecha_proxima_accion, mails_enviados, datos, cuerpo_despues").eq("carril", "entrenatzaile").like("estado", "5%");
+  const { data: fichas } = await sb.from("crm_fichas").select("id, nombre, estado, email, telefono, canal, proxima_accion, fecha_proxima_accion, mails_enviados, datos, cuerpo_despues").eq("carril", "entrenatzaile").like("estado", "5%").or("condicion.is.null,condicion.neq.no_contactar");
   let creadas = 0;
   for (const f of (fichas ?? []) as FichaReserva[]) {
     if (Date.now() - inicio > opciones.presupuestoMs) break;
@@ -332,10 +333,16 @@ export function etiquetaLead(tipo: string): string {
 export async function cerrarTareasObsoletasLeads(): Promise<number> {
   const sb = supabaseCharlas();
   const h = hoy();
-  const { data } = await sb.from("crm_tareas").select("id, contexto, ficha:crm_fichas(estado, fecha_proxima_accion)").eq("carril", "entrenatzaile").eq("estado", "revisar").eq("contexto->>programada", "true");
+  const { data } = await sb.from("crm_tareas").select("id, contexto, ficha:crm_fichas(estado, fecha_proxima_accion, condicion)").eq("carril", "entrenatzaile").eq("estado", "revisar").eq("contexto->>programada", "true");
   let n = 0;
-  for (const t of (data ?? []) as unknown as { id: string; contexto: { estado_ficha?: string; restaurada?: boolean; paso_reserva?: string } | null; ficha: { estado: string; fecha_proxima_accion: string | null } | null }[]) {
-    if (!t.ficha || t.contexto?.restaurada) continue;
+  for (const t of (data ?? []) as unknown as { id: string; contexto: { estado_ficha?: string; restaurada?: boolean; paso_reserva?: string } | null; ficha: { estado: string; fecha_proxima_accion: string | null; condicion?: string | null } | null }[]) {
+    if (!t.ficha) continue;
+    if (t.ficha.condicion === "no_contactar") {
+      await sb.from("crm_tareas").update({ estado: "descartada", motivo: "Cerrada sola: la ficha es «no contactar»", resuelto_en: new Date().toISOString(), resuelto_por: "sistema" }).eq("id", t.id);
+      n++;
+      continue;
+    }
+    if (t.contexto?.restaurada) continue;
     const cambioEstado = t.contexto?.estado_ficha && t.contexto.estado_ficha !== t.ficha.estado;
     // Los pasos de la reserva (Mensaje 2/3) los marca la fecha de la llamada, no la de la ficha: solo caducan si cambia el estado.
     const yaNoToca = !t.contexto?.paso_reserva && (!t.ficha.fecha_proxima_accion || t.ficha.fecha_proxima_accion > h);

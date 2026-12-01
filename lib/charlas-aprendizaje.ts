@@ -83,6 +83,8 @@ export async function aprender(opciones: { dias?: number; forzar?: boolean } = {
 
   const { data: vigentes } = await supabase.from("charlas_conocimiento").select("texto").eq("clave", "reglas_aprendidas").maybeSingle();
   const { data: pendientes } = await supabase.from("charlas_reglas_propuestas").select("regla").eq("estado", "pendiente");
+  // Las que Alain descartó (120 días), para que no vuelvan a salir con otras palabras: como en magia (pendiente del 5-nov, Vías F1).
+  const { data: descartadas } = await supabase.from("charlas_reglas_propuestas").select("regla").eq("estado", "descartada").gte("resuelto_en", new Date(Date.now() - 120 * 86400000).toISOString());
 
   const system = [
     {
@@ -94,7 +96,7 @@ Te paso las correcciones que Alain ha hecho esta semana a los borradores del sis
 Tu trabajo: sacar REGLAS nuevas, concretas y cortas, que eviten que el sistema vuelva a cometer lo mismo. Criterios:
 - Una regla solo si se repite el patrón (2+ correcciones) o si el motivo de Alain lo dice de forma general ("siempre", "nunca", "en todos los…").
 - Formato de cada regla: una o dos frases imperativas, con el caso en que aplica. Ejemplo: "En respuestas a 'da_mes', no repetir la pregunta del mes: confirmar en una línea y cerrar."
-- No repitas reglas que ya existen (te las paso) ni propuestas ya pendientes.
+- No repitas reglas que ya existen (te las paso) ni propuestas ya pendientes, y no vuelvas a proponer las que Alain ha descartado, ni con otras palabras.
 - Si una corrección es un cambio puntual sin patrón (un nombre, un dato), no la conviertas en regla.
 - Máximo 5 propuestas. Si no hay nada que merezca una regla, devuelve lista vacía.
 
@@ -105,6 +107,7 @@ Devuelve SOLO JSON: {"propuestas":[{"regla":"…","tipos":["da_mes","recordatori
   const usuario = [
     `<reglas_vigentes>\n${vigentes?.texto ?? "(ninguna)"}\n</reglas_vigentes>`,
     `<propuestas_pendientes>\n${(pendientes ?? []).map((p) => `- ${p.regla}`).join("\n") || "(ninguna)"}\n</propuestas_pendientes>`,
+    `<propuestas_descartadas_por_alain>\n${(descartadas ?? []).map((p) => `- ${p.regla}`).join("\n") || "(ninguna)"}\n</propuestas_descartadas_por_alain>`,
     `<correcciones>\n${correcciones
       .map(
         (c, i) =>

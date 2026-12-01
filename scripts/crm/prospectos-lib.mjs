@@ -11,7 +11,11 @@ export const CLAVES = [
   "responsable", "responsable_cargo", "responsable_email", "responsable_tel", "ultimo_evento", "fecha_ultimo_evento",
   "intentos_llamada", "mails_enviados", "fecha_ultimo_contacto", "proxima_accion", "bloqueado_por", "fecha_proxima_accion", "fecha_creacion",
   "canal", "idioma", "enviado", "mes_temporada", "ficha_charlas",
+  // Vías F1 (1-12-2026): columnas propias de crm_fichas, en los dos sentidos.
+  "via", "publico", "condicion", "tirada",
 ];
+/** Claves de las Vías F1: si Supabase aún no tiene las columnas (SQL sin ejecutar), el espejo y las altas las ignoran. */
+export const CLAVES_VIAS = ["via", "publico", "condicion", "tirada"];
 const ENTEROS = new Set(["intentos_llamada", "mails_enviados", "mes_temporada"]);
 const FECHAS = new Set(["fecha_ultimo_evento", "fecha_ultimo_contacto", "fecha_proxima_accion", "fecha_creacion"]);
 
@@ -24,6 +28,7 @@ const CLAVES_LEADS = [
   "negocio", "tirada", "estado", "fecha_entrada", "ventana_hasta", "respuesta", "email", "telefono", "whatsapp_consent", "escribio_wa",
   "canal", "enlace_hoja_ruta", "mensajes_enviados", "respondio", "fecha_ultimo_contacto", "proxima_accion", "fecha_proxima_accion",
   "supabase_id", "ficha_cliente", "fecha_creacion", "fecha_limite_propuesta", "linea_wa",
+  "via", "publico", "condicion",
 ];
 export const PERFILES = {
   magia: {
@@ -41,12 +46,20 @@ export const PERFILES = {
     enteros: new Set(["mensajes_enviados"]),
     fechas: new Set(["fecha_entrada", "ventana_hasta", "fecha_ultimo_contacto", "fecha_proxima_accion", "fecha_creacion", "fecha_limite_propuesta"]),
     // En el vault se llama mensajes_enviados; en crm_fichas es el mismo contador que mails_enviados.
-    columnas: { negocio: "negocio", estado: "estado", email: "email", telefono: "telefono", canal: "canal", mensajes_enviados: "mails_enviados", fecha_ultimo_contacto: "fecha_ultimo_contacto", proxima_accion: "proxima_accion", fecha_proxima_accion: "fecha_proxima_accion", fecha_creacion: "fecha_creacion" },
+    columnas: { negocio: "negocio", estado: "estado", email: "email", telefono: "telefono", canal: "canal", mensajes_enviados: "mails_enviados", fecha_ultimo_contacto: "fecha_ultimo_contacto", proxima_accion: "proxima_accion", fecha_proxima_accion: "fecha_proxima_accion", fecha_creacion: "fecha_creacion", via: "via", publico: "publico", condicion: "condicion", tirada: "tirada" },
     tags: "tags:\n  - lead",
     estadoInicial: "0 Por escribir",
   },
 };
-export const perfilDe = (carrilOFicha) => PERFILES[typeof carrilOFicha === "string" ? carrilOFicha : carrilOFicha?.carril] ?? PERFILES.magia;
+/**
+ * El mismo perfil sin las claves de las Vías F1 (columnas que aún no existen en
+ * Supabase): las trata como si no estuvieran, ni en el frontmatter ni en la base.
+ */
+export function perfilSinVias(perfil) {
+  const columnas = Object.fromEntries(Object.entries(perfil.columnas).filter(([k]) => !CLAVES_VIAS.includes(k)));
+  return { ...perfil, claves: perfil.claves.filter((k) => !CLAVES_VIAS.includes(k) || (perfil.carril === "entrenatzaile" && k === "tirada")), columnas, sinVias: true };
+}
+export const perfilDe = (carrilOFicha) => (typeof carrilOFicha === "object" && carrilOFicha?._perfil) || (PERFILES[typeof carrilOFicha === "string" ? carrilOFicha : carrilOFicha?.carril] ?? PERFILES.magia);
 /** Valor de una clave del frontmatter en una fila de crm_fichas (columna o datos). */
 export function valorDe(ficha, clave, perfil = perfilDe(ficha)) {
   const col = perfil.columnas[clave];
@@ -126,8 +139,7 @@ export function parseRegistro(seccion) {
  * La usan el importador (importar-prospectos.mjs) y las altas del espejo
  * (altas-vault.mjs), para que las dos metan exactamente lo mismo.
  */
-export function filaDesdeFicha(nombre, texto, carril = "magia") {
-  const perfil = perfilDe(carril);
+export function filaDesdeFicha(nombre, texto, carril = "magia", perfil = perfilDe(carril)) {
   const p = parseFicha(texto, perfil);
   const fm = p.frontmatter;
   const fila = { carril, nombre, frontmatter_raw: p.frontmatter_raw, cuerpo_antes: p.cuerpo_antes, cuerpo_despues: p.cuerpo_despues, actualizado_por: "vault", datos: {} };
