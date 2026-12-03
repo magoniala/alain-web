@@ -8,6 +8,7 @@
 
 import { supabaseCharlas } from "./charlas";
 import { llamarClaude } from "./charlas-ia";
+import { canalLead, type FichaLead } from "./leads-motor";
 
 const PASO: Record<string, string> = {
   check_in: "Check-in único a un lead aparcado (guion «Check-in»): una línea de contexto y una pregunta, sin venta ni enlaces, sin mencionar la Hoja de Ruta. Si la próxima acción de la ficha trae ya la pregunta, úsala. Si lo derivaste a un médico, pregunta si fue y qué le dijeron.",
@@ -15,6 +16,15 @@ const PASO: Record<string, string> = {
   respuesta: "Te ha escrito: contesta a su último mensaje (guion «Conversación»): reconoce lo que cuenta en concreto, una o dos preguntas como mucho para entender su caso. Si ya ha habido 2-3 intercambios y tienes su caso claro, resume su caso en dos frases y propón la Hoja de Ruta (guion «Propuesta Hoja de Ruta»), respetando la regla de la ventana gratuita del Flujo.",
   recordatorio: "Mensaje breve que pide la próxima acción de la ficha. Si no está claro qué hay que decir, escribe el mensaje más corto y útil posible y explícalo en la nota.",
 };
+
+const PASO_HR = "Mensaje de preparación de la llamada de Hoja de Ruta (guion «Hoja de Ruta reservada», Mensaje 2): breve, cálido, dice cuándo es la llamada (usa la fecha y hora más recientes del Registro y de «Su caso»: si se movió, la nueva), qué tiene que tener a mano (PAR-Q+ y peso en ayunas solo si el Registro no dice que ya los mandó) y pide un «vale». Sin venta.";
+
+/** Qué debe decir el mensaje según el paso y el estado de la ficha. */
+function textoPaso(tipo: string, estado: string): string {
+  if (tipo === "hr_preparacion" || tipo === "hr_confirmacion") return PASO_HR;
+  if (tipo === "recordatorio" && /^5/.test(estado)) return PASO_HR;
+  return PASO[tipo] ?? PASO.recordatorio;
+}
 
 const REGLAS = `Eres Álex, el asistente de Alain Zulaika, entrenador personal (Entrenatzaile: entrenamiento online para gente con dolor de espalda que quiere volver a moverse). Redactas el mensaje que Alain manda a un lead. Alain lo revisa antes de enviarlo.
 
@@ -57,7 +67,7 @@ export async function redactarLead(opciones: { fichaId: string; tipo: string; ca
   const mensajesNota = String(f.cuerpo_despues ?? "").replace(/^## Notas[\s\S]*$/m, "");
   const entrante = opciones.entranteId ? (hilo ?? []).find((m) => m.id === opciones.entranteId) : null;
   const usuario = [
-    `<paso tipo="${opciones.tipo}" canal="${opciones.canal}">${PASO[opciones.tipo] ?? PASO.recordatorio}${opciones.sinHilo && opciones.canal === "mail" ? " No hay hilo de correo anterior: pon un asunto corto." : ""}</paso>`,
+    `<paso tipo="${opciones.tipo}" canal="${opciones.canal}">${textoPaso(opciones.tipo, f.estado)}${opciones.sinHilo && opciones.canal === "mail" ? " No hay hilo de correo anterior: pon un asunto corto." : ""}</paso>`,
     `<ficha nombre="${f.nombre}" estado="${f.estado}" canal="${f.canal ?? ""}" tirada="${datos.tirada ?? ""}" entro="${datos.fecha_entrada ?? ""}" ventana_gratis_hasta="${datos.ventana_hasta ?? ""}" proxima_accion="${String(f.proxima_accion ?? "").replace(/"/g, "'")}" />`,
     `<respuesta_formulario>${datos.respuesta ?? ""}</respuesta_formulario>`,
     `<su_caso>\n${String(f.cuerpo_antes ?? "").slice(-4000)}\n</su_caso>`,
@@ -70,34 +80,70 @@ export async function redactarLead(opciones: { fichaId: string; tipo: string; ca
   ]
     .filter(Boolean)
     .join("\n\n");
-  const texto = await llamarClaude({
-    system: [
-      { type: "text", text: REGLAS },
-      { type: "text", text: `<conocimiento>\n${guiones}\n</conocimiento>`, cache_control: { type: "ephemeral", ttl: "1h" } },
-    ],
-    usuario,
-    proposito: "leads_borrador",
-    maxTokens: 1500,
-  });
-  const limpio = texto.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
-  const j = JSON.parse(limpio.slice(limpio.indexOf("{"), limpio.lastIndexOf("}") + 1)) as Partial<BorradorIA>;
+  // El modelo piensa antes de escribir y el pensamiento gasta tokens del mismo tope: con 1500 (3-12-2026,
+  // Rubén) se cortaba el JSON y fallaba. Tope amplio y, si aun así llega cortado, un segundo intento con más margen.
+  let j: Partial<BorradorIA> | null = null;
+  let ultimoFallo = "";
+  for (const maxTokens of [6000, 12000]) {
+    const texto = await llamarClaude({
+      system: [
+        { type: "text", text: REGLAS },
+        { type: "text", text: `<conocimiento>\n${guiones}\n</conocimiento>`, cache_control: { type: "ephemeral", ttl: "1h" } },
+      ],
+      usuario,
+      proposito: "leads_borrador",
+      maxTokens,
+    });
+    const limpio = texto.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+    try {
+      const ini = limpio.indexOf("{");
+      const fin = limpio.lastIndexOf("}");
+      if (ini < 0 || fin < ini) throw new Error("sin JSON");
+      j = JSON.parse(limpio.slice(ini, fin + 1)) as Partial<BorradorIA>;
+      break;
+    } catch (e) {
+      ultimoFallo = (e as Error).message;
+    }
+  }
+  if (!j) throw new Error(`La IA devolvió el mensaje cortado o mal formado (${ultimoFallo}). Pulsa «Redactar con IA» otra vez o pega el texto a mano.`);
   // Las comillas de Alain son las rectas; se corrigen por si acaso, y fuera separadores.
   const cuerpo = String(j.cuerpo ?? "").replace(/[«»]/g, '"').replace(/^\s*(-{3,}|\*{3,})\s*$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
   if (!cuerpo) throw new Error("La IA no ha devuelto el mensaje.");
   return { cuerpo, asunto: j.asunto ? String(j.asunto) : null, nota: j.nota ? String(j.nota) : null };
 }
 
-/** Rehace el borrador de una tarjeta de leads con IA (botón «Redactar con IA» o pasada automática). */
+/** Rehace el borrador de una tarjeta de leads con IA (botón «Redactar con IA», apertura de una tarjeta sin texto o pasada automática). */
 export async function redactarTareaLead(tareaId: string, instruccion?: string): Promise<void> {
   const sb = supabaseCharlas();
   const { data: t } = await sb.from("crm_tareas").select("*").eq("id", tareaId).single();
   if (!t) throw new Error("Tarea no encontrada.");
   const { data: h } = await sb.from("crm_hilos").select("ultimo_message_id").eq("ficha_id", t.ficha_id).eq("canal", "principal").maybeSingle();
-  const canal = t.contexto?.instagram ? "instagram" : t.canal;
+  // Una tarjeta que nació sin mensaje (recordatorio) no tiene canal: se calcula con las reglas de siempre (WhatsApp solo con permiso).
+  let canalTarea: string = t.canal;
+  let destinatario: string | null = t.destinatario;
+  let instagram = !!t.contexto?.instagram;
+  if (t.canal === "ninguno" && !instagram) {
+    const { data: f } = await sb.from("crm_fichas").select("id, nombre, estado, email, telefono, canal, proxima_accion, fecha_proxima_accion, mails_enviados, datos").eq("id", t.ficha_id).single();
+    if (f) {
+      const c = canalLead(f as FichaLead);
+      instagram = c.instagram;
+      canalTarea = c.canal;
+      destinatario = c.destinatario;
+    }
+  }
+  const canal = instagram ? "instagram" : canalTarea;
   const b = await redactarLead({ fichaId: t.ficha_id, tipo: t.tipo, canal, entranteId: t.mensaje_entrante_id, instruccion, sinHilo: !h?.ultimo_message_id && !t.mensaje_entrante_id });
   const notaBase = String(t.nota_para_alain ?? "").split(" · ").filter((x: string) => !/^Plantilla|^Redactado con IA/.test(x)).join(" · ");
+  const { motivo_sin_mensaje, ...contexto } = (t.contexto ?? {}) as Record<string, unknown>;
+  void motivo_sin_mensaje;
   await sb
     .from("crm_tareas")
-    .update({ borrador_texto: b.cuerpo, borrador_asunto: b.asunto ?? t.borrador_asunto, nota_para_alain: [notaBase, `Redactado con IA${instruccion ? ` («${instruccion}»)` : ""}`, b.nota].filter(Boolean).join(" · "), contexto: { ...(t.contexto ?? {}), redaccion: "ia" } })
+    .update({
+      borrador_texto: b.cuerpo,
+      borrador_asunto: b.asunto ?? t.borrador_asunto,
+      ...(t.canal === "ninguno" && !instagram && canalTarea !== "ninguno" ? { canal: canalTarea, destinatario } : {}),
+      nota_para_alain: [notaBase, `Redactado con IA${instruccion ? ` («${instruccion}»)` : ""}`, b.nota].filter(Boolean).join(" · "),
+      contexto: { ...contexto, redaccion: "ia" },
+    })
     .eq("id", tareaId);
 }

@@ -417,7 +417,15 @@ export async function mejorarBorradoresLeads(opciones: { presupuestoMs: number; 
   const res = { redactadas: 0, errores: [] as string[] };
   const { data: cfg } = await sb.from("charlas_config").select("valor").eq("clave", "leads_ia").maybeSingle();
   if (cfg?.valor === false) return res;
-  const { data } = await sb.from("crm_tareas").select("id, tipo, contexto").eq("carril", "entrenatzaile").eq("estado", "revisar").eq("editado", false).eq("contexto->>redaccion", "plantilla").in("tipo", ["check_in", "seguimiento", "respuesta"]).order("urgencia", { ascending: false }).order("creado_en").limit(opciones.limite ?? 6);
+  // Plantillas de check-in/seguimiento/respuesta y, desde el 3-12-2026, también cualquier tarjeta que haya nacido SIN texto
+  // (recordatorios; salvo clientes, perdidos y aparcados, donde no hay nada que enviar) y las que fallaron una vez.
+  const { data: cand } = await sb.from("crm_tareas").select("id, tipo, borrador_texto, contexto").eq("carril", "entrenatzaile").eq("estado", "revisar").eq("editado", false).in("contexto->>redaccion", ["plantilla", "plantilla_fallo_ia"]).in("tipo", ["check_in", "seguimiento", "respuesta", "recordatorio"]).order("urgencia", { ascending: false }).order("creado_en").limit(30);
+  const data = (cand ?? []).filter((t) => {
+    const ctx = (t.contexto ?? {}) as { redaccion?: string; estado_ficha?: string; ia_intentos?: number };
+    if (t.tipo === "recordatorio" && (t.borrador_texto || /^[789]/.test(ctx.estado_ficha ?? ""))) return false;
+    if (ctx.redaccion === "plantilla_fallo_ia" && (ctx.ia_intentos ?? 1) >= 3) return false;
+    return true;
+  }).slice(0, opciones.limite ?? 6);
   const { redactarTareaLead } = await import("./leads-ia");
   for (const t of data ?? []) {
     if (opciones.presupuestoMs - (Date.now() - inicio) < 20000) break;
@@ -427,7 +435,7 @@ export async function mejorarBorradoresLeads(opciones: { presupuestoMs: number; 
     } catch (e) {
       res.errores.push((e as Error).message);
       // Si falla, la tarjeta se queda con la plantilla (sigue sirviendo) y no se reintenta en bucle.
-      await sb.from("crm_tareas").update({ contexto: { ...(t.contexto ?? {}), redaccion: "plantilla_fallo_ia" } }).eq("id", t.id);
+      await sb.from("crm_tareas").update({ contexto: { ...(t.contexto ?? {}), redaccion: "plantilla_fallo_ia", ia_intentos: ((t.contexto as { ia_intentos?: number } | null)?.ia_intentos ?? 0) + 1, ia_error: (e as Error).message.slice(0, 300) } }).eq("id", t.id);
     }
   }
   return res;

@@ -218,7 +218,10 @@ function TarjetaLead({ t, accion, alTerminar }: { t: Tarea; accion: (b: Record<s
   const fecha = f?.fecha_proxima_accion ?? t.contexto?.fecha_ficha ?? h;
   const retraso = fecha < h ? diasEntre(fecha, h) : 0;
   const instagram = !!t.contexto?.instagram;
-  const conMensaje = !!t.borrador_texto || t.tipo === "respuesta";
+  // Toda tarjeta que haya que contestar sale con el texto listo (3-12-2026): si llega sin él (Hermes, Rubén…), la IA lo redacta al abrirla.
+  // Solo se queda sin mensaje lo que no tiene nada que enviar (clientes, perdidos, aparcados).
+  const pideIA = !t.borrador_texto && fase(f?.estado ?? "") < 7 && t.tipo !== "aparcar";
+  const conMensaje = !!t.borrador_texto || t.tipo === "respuesta" || pideIA;
   const wa = t.canal === "whatsapp" && t.destinatario ? `https://wa.me/${t.destinatario}?text=${encodeURIComponent(texto)}` : null;
   const caso = suCaso(f?.cuerpo_antes);
 
@@ -251,6 +254,20 @@ function TarjetaLead({ t, accion, alTerminar }: { t: Tarea; accion: (b: Record<s
       setOcupado("");
     }
   }
+
+  // Una sola vez por tarjeta y sesión (si falla, se ve el error y se reintenta a mano con «Redactar con IA»; no en bucle).
+  useEffect(() => {
+    if (!pideIA) return;
+    const k = `ia_auto_${t.id}`;
+    try {
+      if (sessionStorage.getItem(k)) return;
+      sessionStorage.setItem(k, "1");
+    } catch {
+      /* sin sessionStorage: se intenta igualmente una vez por montaje */
+    }
+    hacer("ia", { accion: "rehacer", id: t.id, instruccion: "" }, "Borrador redactado con IA: revísalo antes de enviar.");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <article className={`rounded-2xl border border-gray-200 border-l-4 bg-white p-5 ${retraso ? "border-l-[#DC2626]" : "border-l-[#E8A33D]"}`}>
@@ -299,7 +316,9 @@ function TarjetaLead({ t, accion, alTerminar }: { t: Tarea; accion: (b: Record<s
               </div>
             </>
           )}
-          <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={Math.min(12, Math.max(5, texto.split("\n").length + 1))} className="w-full border border-gray-300 px-3 py-2 text-[0.9rem] leading-relaxed" />
+          {!texto.trim() && ocupado === "ia" && <p className="rounded-lg bg-sky-50 px-3 py-1.5 text-[0.82rem] text-sky-900">La IA está redactando el mensaje…</p>}
+          {!texto.trim() && !ocupado && err && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-[0.82rem] text-amber-900">No se ha podido redactar con IA (el error está abajo). Pega el texto a mano en la caja o pulsa «Redactar con IA» para reintentar.</p>}
+          <textarea value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Texto del mensaje: la IA lo redacta al abrir la tarjeta; si falla, pégalo aquí a mano" rows={Math.min(12, Math.max(5, texto.split("\n").length + 1))} className="w-full border border-gray-300 px-3 py-2 text-[0.9rem] leading-relaxed" />
           <div className="flex flex-wrap gap-2">
             {t.canal === "mail" && (
               <button onClick={() => hacer("enviar", { accion: "enviar", id: t.id, texto, destinatario: para, asunto }, `Enviado a ${para}.`)} disabled={!!ocupado || !texto.trim() || !para.includes("@")} className="rounded-full bg-gray-900 px-4 py-1.5 text-[0.85rem] text-white disabled:opacity-40">
@@ -352,7 +371,10 @@ function TarjetaLead({ t, accion, alTerminar }: { t: Tarea; accion: (b: Record<s
             Qué apunto en el Registro (opcional)
             <input value={nota} onChange={(e) => setNota(e.target.value)} className="mt-0.5 block w-full border border-gray-300 bg-white px-2 py-1" />
           </label>
-          <div className="sm:col-span-2">
+          <div className="flex flex-wrap gap-2 sm:col-span-2">
+            <button onClick={() => hacer("ia", { accion: "rehacer", id: t.id, instruccion: "" }, "Borrador redactado con IA.")} disabled={!!ocupado} className="rounded-full px-4 py-1.5 text-gray-700 ring-1 ring-gray-300 disabled:opacity-40">
+              {ocupado === "ia" ? "Redactando…" : "Redactar un mensaje con IA"}
+            </button>
             <button
               onClick={() => hacer("aplicar", { accion: "aplicar", id: t.id, cambios: { estado: estado !== f?.estado ? estado : "", proxima_accion: prox !== (f?.proxima_accion ?? "") ? prox : "", fecha_proxima_accion: fechaProx !== (f?.fecha_proxima_accion ?? "") ? fechaProx : "", nota } }, "Ficha actualizada.")}
               disabled={!!ocupado || !fechaProx || fechaProx <= h}
