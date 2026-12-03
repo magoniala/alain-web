@@ -318,7 +318,10 @@ export function decidirMagia(f: Ficha): Decision | null {
     }
   }
 
-  if (esIntermediario) {
+  // Check-in semestral solo para el intermediario aparcado o sin empezar. Con una propuesta enviada (5) o una conversación (6)
+  // manda el flujo de abajo (aviso de validez MSG 06 / pedir el no MSG 07 / seguimiento): el 3-12-2026 Lekim Animaciones,
+  // con su presupuesto a punto de vencer, recibía un check-in en vez del aviso y no salía la tarjeta del MSG 06.
+  if (esIntermediario && fase !== 5 && fase !== 6) {
     return {
       tipo: "check_in",
       nivel: "B",
