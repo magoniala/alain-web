@@ -1,27 +1,78 @@
 import { NextResponse, after } from "next/server";
 import { supabaseCharlas } from "@/lib/charlas";
-import { leerBuzon, reponerEnviados } from "@/lib/charlas-correo";
-import { procesarPendientes } from "@/lib/charlas-proceso";
-import { tareasPorFecha, mail1Automatico, localizarCorreosCharlas } from "@/lib/charlas-motor";
-import { rastrearContactos } from "@/lib/charlas-rastreo";
-import { tareasPorFechaMagia, procesarPendientesMagia } from "@/lib/crm-motor";
-import { notificarTareasNuevas, notificarTareasMagia, notificarTareasLeads } from "@/lib/charlas-push";
-import { tareasPorFechaLeads, procesarPendientesLeads, mejorarBorradoresLeads } from "@/lib/leads-motor";
-import { enviarAvisosPendientes, alertasParaAlain } from "@/lib/ent-avisos";
-import { proponerPendientes } from "@/lib/ent-ia";
-import { notificarReservasHojaRuta } from "@/lib/hoja-ruta-bandeja";
-import { aprender, tocaAprender } from "@/lib/charlas-aprendizaje";
-import { aprenderMagia, tocaAprenderMagia } from "@/lib/crm-aprendizaje";
-import { indexarHistorico, leerBuzonesExtra } from "@/lib/correo-general";
-import { procesarCorreo } from "@/lib/correo-panel";
-import { notificarPendientesCorreo } from "@/lib/correo-acciones";
+import { leerBuzon as leerBuzonOrig, reponerEnviados as reponerEnviadosOrig } from "@/lib/charlas-correo";
+import { procesarPendientes as procesarPendientesOrig } from "@/lib/charlas-proceso";
+import { tareasPorFecha as tareasPorFechaOrig, mail1Automatico as mail1AutomaticoOrig, localizarCorreosCharlas as localizarCorreosCharlasOrig } from "@/lib/charlas-motor";
+import { rastrearContactos as rastrearContactosOrig } from "@/lib/charlas-rastreo";
+import { tareasPorFechaMagia as tareasPorFechaMagiaOrig, procesarPendientesMagia as procesarPendientesMagiaOrig } from "@/lib/crm-motor";
+import { notificarTareasNuevas as notificarTareasNuevasOrig, notificarTareasMagia as notificarTareasMagiaOrig, notificarTareasLeads as notificarTareasLeadsOrig } from "@/lib/charlas-push";
+import { tareasPorFechaLeads as tareasPorFechaLeadsOrig, procesarPendientesLeads as procesarPendientesLeadsOrig, mejorarBorradoresLeads as mejorarBorradoresLeadsOrig } from "@/lib/leads-motor";
+import { enviarAvisosPendientes as enviarAvisosPendientesOrig, alertasParaAlain as alertasParaAlainOrig } from "@/lib/ent-avisos";
+import { proponerPendientes as proponerPendientesOrig } from "@/lib/ent-ia";
+import { notificarReservasHojaRuta as notificarReservasHojaRutaOrig } from "@/lib/hoja-ruta-bandeja";
+import { aprender as aprenderOrig, tocaAprender as tocaAprenderOrig } from "@/lib/charlas-aprendizaje";
+import { aprenderMagia as aprenderMagiaOrig, tocaAprenderMagia as tocaAprenderMagiaOrig } from "@/lib/crm-aprendizaje";
+import { indexarHistorico as indexarHistoricoOrig, leerBuzonesExtra as leerBuzonesExtraOrig } from "@/lib/correo-general";
+import { procesarCorreo as procesarCorreoOrig } from "@/lib/correo-panel";
+import { notificarPendientesCorreo as notificarPendientesCorreoOrig } from "@/lib/correo-acciones";
 import { tomarCierre, soltarCierre } from "@/lib/cron-cierre";
-import { mail1Ayuntamientos } from "@/lib/ayuntamientos";
-import { investigarAyuntamientos } from "@/lib/ayto-investigar";
-import { autoenviarAyuntamientos } from "@/lib/ayto-autoenvio";
-import { autoenviarCharlas, autoenviarMagia, autoenviarLeads } from "@/lib/autoenvio";
-import { avisosEventos } from "@/lib/eventos";
-import { cronPreventa } from "@/lib/preventa";
+import { mail1Ayuntamientos as mail1AyuntamientosOrig } from "@/lib/ayuntamientos";
+import { investigarAyuntamientos as investigarAyuntamientosOrig } from "@/lib/ayto-investigar";
+import { autoenviarAyuntamientos as autoenviarAyuntamientosOrig } from "@/lib/ayto-autoenvio";
+import { autoenviarCharlas as autoenviarCharlasOrig, autoenviarMagia as autoenviarMagiaOrig, autoenviarLeads as autoenviarLeadsOrig } from "@/lib/autoenvio";
+import { avisosEventos as avisosEventosOrig } from "@/lib/eventos";
+import { cronPreventa as cronPreventaOrig } from "@/lib/preventa";
+
+
+// Cronómetro por paso (3-12-2026): cada paso escribe en el log cuánto ha tardado nada más acabar,
+// así, si la función muere por el límite de 60 s, en los Runtime Logs de Vercel se ve el culpable.
+function cronometrar<A extends unknown[], R>(nombre: string, f: (...a: A) => R) {
+  return async (...a: A): Promise<Awaited<R>> => {
+    const t0 = Date.now();
+    try {
+      return await f(...a);
+    } finally {
+      const ms = Date.now() - t0;
+      if (ms >= 100) console.log(`[charlas-cron] paso ${nombre} ${ms}ms`);
+    }
+  };
+}
+
+const leerBuzon = cronometrar("leerBuzon", leerBuzonOrig);
+const reponerEnviados = cronometrar("reponerEnviados", reponerEnviadosOrig);
+const procesarPendientes = cronometrar("procesarPendientes", procesarPendientesOrig);
+const tareasPorFecha = cronometrar("tareasPorFecha", tareasPorFechaOrig);
+const mail1Automatico = cronometrar("mail1Automatico", mail1AutomaticoOrig);
+const localizarCorreosCharlas = cronometrar("localizarCorreosCharlas", localizarCorreosCharlasOrig);
+const rastrearContactos = cronometrar("rastrearContactos", rastrearContactosOrig);
+const tareasPorFechaMagia = cronometrar("tareasPorFechaMagia", tareasPorFechaMagiaOrig);
+const procesarPendientesMagia = cronometrar("procesarPendientesMagia", procesarPendientesMagiaOrig);
+const notificarTareasNuevas = cronometrar("notificarTareasNuevas", notificarTareasNuevasOrig);
+const notificarTareasMagia = cronometrar("notificarTareasMagia", notificarTareasMagiaOrig);
+const notificarTareasLeads = cronometrar("notificarTareasLeads", notificarTareasLeadsOrig);
+const tareasPorFechaLeads = cronometrar("tareasPorFechaLeads", tareasPorFechaLeadsOrig);
+const procesarPendientesLeads = cronometrar("procesarPendientesLeads", procesarPendientesLeadsOrig);
+const mejorarBorradoresLeads = cronometrar("mejorarBorradoresLeads", mejorarBorradoresLeadsOrig);
+const enviarAvisosPendientes = cronometrar("enviarAvisosPendientes", enviarAvisosPendientesOrig);
+const alertasParaAlain = cronometrar("alertasParaAlain", alertasParaAlainOrig);
+const proponerPendientes = cronometrar("proponerPendientes", proponerPendientesOrig);
+const notificarReservasHojaRuta = cronometrar("notificarReservasHojaRuta", notificarReservasHojaRutaOrig);
+const aprender = cronometrar("aprender", aprenderOrig);
+const tocaAprender = cronometrar("tocaAprender", tocaAprenderOrig);
+const aprenderMagia = cronometrar("aprenderMagia", aprenderMagiaOrig);
+const tocaAprenderMagia = cronometrar("tocaAprenderMagia", tocaAprenderMagiaOrig);
+const indexarHistorico = cronometrar("indexarHistorico", indexarHistoricoOrig);
+const leerBuzonesExtra = cronometrar("leerBuzonesExtra", leerBuzonesExtraOrig);
+const procesarCorreo = cronometrar("procesarCorreo", procesarCorreoOrig);
+const notificarPendientesCorreo = cronometrar("notificarPendientesCorreo", notificarPendientesCorreoOrig);
+const mail1Ayuntamientos = cronometrar("mail1Ayuntamientos", mail1AyuntamientosOrig);
+const investigarAyuntamientos = cronometrar("investigarAyuntamientos", investigarAyuntamientosOrig);
+const autoenviarAyuntamientos = cronometrar("autoenviarAyuntamientos", autoenviarAyuntamientosOrig);
+const autoenviarCharlas = cronometrar("autoenviarCharlas", autoenviarCharlasOrig);
+const autoenviarMagia = cronometrar("autoenviarMagia", autoenviarMagiaOrig);
+const autoenviarLeads = cronometrar("autoenviarLeads", autoenviarLeadsOrig);
+const avisosEventos = cronometrar("avisosEventos", avisosEventosOrig);
+const cronPreventa = cronometrar("cronPreventa", cronPreventaOrig);
 
 // Ciclo de la bandeja de charlas: lee el buzón y procesa lo nuevo.
 //
@@ -47,6 +98,9 @@ import { cronPreventa } from "@/lib/preventa";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
+
+// Cada cuántas franjas de 30 min se leen los otros buzones y se procesa el correo del panel.
+const CADA_N_PASADAS = 3;
 
 function desdeCron(req: Request) {
   const auth = req.headers.get("authorization");
@@ -118,6 +172,24 @@ async function ejecutarSinCierre(req: Request) {
     lectura?.al_dia && !errorLectura && toca
       ? await tareasPorFecha({ presupuestoMs: Math.max(0, 45000 - (Date.now() - inicio)) })
       : null;
+
+  // Avisos al móvil (3-12-2026): sin IA y baratos. Van aquí, antes de los pasos que agotan el margen de
+  // 60 s, porque detrás nunca llegaban a correr. Lo creado por los pasos de después se avisa en la pasada siguiente.
+  const pendientesCorreo = await notificarPendientesCorreo().catch(() => ({ avisos: 0 }));
+  const push = await notificarTareasNuevas().catch((e) => ({ avisos: 0, tareas: 0, error: (e as Error).message }));
+  const pushMagia = await notificarTareasMagia().catch(() => ({ avisos: 0, tareas: 0 }));
+  const pushLeads = await notificarTareasLeads().catch(() => ({ avisos: 0, tareas: 0 }));
+
+  // Bandeja general (otros buzones: newsletter@, entrenatzaile@, niala.es) y correo en el panel: solo 1 de
+  // cada CADA_N_PASADAS pasadas (franjas de 30 min; con el cron cada 30 min, una vez cada 90) y con topes
+  // que acaban antes del segundo ~40. Lo que no se lea ahora se recoge en la franja siguiente (el buzón
+  // no pierde nada: solo cabeceras y cuerpos por leer). Desde el panel, siempre.
+  const tocaCorreo = panel || Math.floor(Date.now() / 1800000) % CADA_N_PASADAS === 0;
+  const correoOtros =
+    tocaCorreo && Date.now() - inicio < 30000 ? await leerBuzonesExtra({ presupuestoMs: Math.min(8000, 38000 - (Date.now() - inicio)) }).catch(() => null) : null;
+  const correoPanel =
+    tocaCorreo && Date.now() - inicio < 32000 ? await procesarCorreo({ presupuestoMs: Math.max(0, Math.min(8000, 40000 - (Date.now() - inicio))) }).catch((e) => ({ error: (e as Error).message })) : null;
+  if (!tocaCorreo) console.log("[charlas-cron] correo (otros buzones + panel) saltado: no toca en esta franja");
 
   // Fase 3 (Mail 1 automático) y carril de magia comparten lo que queda de
   // ventana. Para que ninguno se quede siempre sin tiempo, van alternando el
@@ -236,22 +308,6 @@ async function ejecutarSinCierre(req: Request) {
 
   // Reservas de la Hoja de Ruta confirmadas sin WhatsApp aún: aviso al móvil (sin IA, en cada pasada).
   const hojaRuta = await notificarReservasHojaRuta().catch(() => ({ avisos: 0 }));
-
-  // Bandeja general: los otros buzones (newsletter@, entrenatzaile@, niala.es),
-  // solo cabeceras y sin IA, en cada pasada con el margen que quede.
-  const correoOtros =
-    Date.now() - inicio < 48000 ? await leerBuzonesExtra({ presupuestoMs: Math.min(15000, 54000 - (Date.now() - inicio)) }).catch(() => null) : null;
-
-  // Correo en el panel (adelanto de F1, 28-11): cuerpos con PEEK, clasificación (reglas y Haiku con
-  // tope diario), cierre por respuesta en Enviados y avisos de los pendientes de correo. Va después
-  // del lector y de los otros buzones; si falla o no hay SQL, se salta sin afectar a nada más.
-  const correoPanel = Date.now() - inicio < 50000 ? await procesarCorreo({ presupuestoMs: Math.max(0, Math.min(14000, 56000 - (Date.now() - inicio))) }).catch((e) => ({ error: (e as Error).message })) : null;
-  const pendientesCorreo = await notificarPendientesCorreo().catch(() => ({ avisos: 0 }));
-
-  // Avisar al móvil de lo nuevo (solo si hay dispositivos suscritos y claves).
-  const push = await notificarTareasNuevas().catch((e) => ({ avisos: 0, tareas: 0, error: (e as Error).message }));
-  const pushMagia = await notificarTareasMagia().catch(() => ({ avisos: 0, tareas: 0 }));
-  const pushLeads = await notificarTareasLeads().catch(() => ({ avisos: 0, tareas: 0 }));
 
   // Al final, con lo que sobre: la IA reescribe los borradores de plantilla de leads (unos segundos cada uno).
   const leadsIA = leads && leads.modo !== "apagado" && leads.modo !== "?" ? await mejorarBorradoresLeads({ presupuestoMs: Math.max(0, 56000 - (Date.now() - inicio)), limite: 2 }).catch((e) => ({ redactadas: 0, errores: [(e as Error).message] })) : null;
