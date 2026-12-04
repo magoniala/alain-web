@@ -33,12 +33,15 @@ interface Inscripcion {
 }
 interface Datos {
   estado: string;
+  grupoConfirmadoEn: string | null;
   cuenta: { pagadas: number; min: number; max: number; llega: boolean; libres: number };
   oferta: {
     precio: { totalCent: number; baseCent: number; ivaCent: number; ivaPct: number; ivaIncluido: boolean };
     aprobada: boolean;
     abren: string;
     cierran: string | null;
+    fasePreventaCierra: string;
+    recuento: string;
     sesiones: string[];
     hora: string;
   };
@@ -56,6 +59,7 @@ const ESTADO: Record<string, string> = {
   antes: "Aún no ha abierto (abre el sáb 12-dic)",
   pendiente_aprobar: "Pasada la fecha de apertura, pero VENTA_APROBADA = false: nadie puede pagar todavía",
   abierta: "Abierta",
+  en_recuento: "Preventa terminada: sin grupo confirmado, nadie puede pagar hasta que pulses «Confirmar grupo»",
   completa: "Completa (8 plazas)",
   cerrada: "Cerrada",
 };
@@ -96,6 +100,12 @@ export default function ClasesMagiaTab() {
     }
     await cargar();
     return j;
+  }
+
+  async function confirmarElGrupo() {
+    if (!(await confirmar(`Se confirma el grupo y se manda a ${d?.cuenta.pagadas ?? 0} familias el correo con los PDF del regalo. Después la venta sigue abierta hasta el 4 de enero. ¿Seguro?`))) return;
+    const j = await accion({ accion: "confirmar_grupo" });
+    if (j?.errores?.length) setError(`Grupo confirmado, pero fallaron ${j.errores.length} correos: ${j.errores.join(" | ")}`);
   }
 
   async function reenviar(c: Inscripcion) {
@@ -147,6 +157,21 @@ export default function ClasesMagiaTab() {
           <p className="text-sm">Libres ahora: {n.libres} (un pago empezado guarda su plaza 40 min)</p>
         </div>
       </div>
+      <section className="rounded-xl border p-5 text-sm">
+        <h3 className="mb-2 font-semibold">Confirmar el grupo (decisión del lunes 21 de diciembre)</h3>
+        {d.grupoConfirmadoEn ? (
+          <p>✅ Grupo confirmado el {fecha(d.grupoConfirmadoEn)}. La venta sigue abierta hasta el 4 de enero y los nuevos pagos reciben los PDF al pagar.</p>
+        ) : (
+          <>
+            <p className="mb-2">
+              Preventa: los PDF de regalo no se entregan hasta confirmar. {n.llega ? `Hay ${n.pagadas} pagadas: puedes confirmar.` : `Hay ${n.pagadas} de ${n.min}: aún no se puede confirmar.`} Si el lunes 21 no se llega a {n.min}, usa «Devolver todo» más abajo.
+            </p>
+            <button className="rounded border px-3 py-2 disabled:opacity-50" disabled={ocupado || !n.llega} onClick={confirmarElGrupo}>
+              Confirmar grupo y mandar los PDF
+            </button>
+          </>
+        )}
+      </section>
       <p className="text-xs opacity-70">
         Cuenta niños con pago confirmado. No cuentan: compras de prueba y devueltas enteras.{d.intentos ? ` Intentos sin pagar: ${d.intentos}.` : ""}
       </p>

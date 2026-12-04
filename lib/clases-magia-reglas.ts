@@ -39,14 +39,25 @@ export const PLAZAS_MAX = 8; // máximo de niños por grupo
 export const PLAZAS_MIN = 4; // mínimo para que haya clase; si no se llega, se devuelve todo
 
 /**
- * Las ventas abren el sáb 12-dic-2026 (00:00, Madrid = UTC+1) y cierran el mar 5-ene-2027
- * a las 23:59 (la víspera de Reyes), o antes si se llenan las 8 plazas.
+ * CÓMO FUNCIONA LA VENTA (decidido por Alain el 4-dic, para que nadie reciba un regalo que luego se cancele):
+ *  1. PREVENTA: del sáb 12-dic (00:00) al dom 20-dic (23:59). Se paga y se reserva plaza, pero NO se
+ *     entrega ningún PDF de regalo. Las compras de prueba de Alain se saltan esto.
+ *  2. RECUENTO: el lun 21-dic. Si hay 4 o más pagadas, Alain pulsa «Confirmar grupo» en el panel (se puede
+ *     hacer antes si ya se llegó a 4): ese botón manda los PDF a todos los regalos y guarda
+ *     `grupo_confirmado_en` en los ajustes. Si no se llega, se devuelve todo (botón «Devolver todo») y no hay clases.
+ *  3. Con el grupo confirmado la venta sigue abierta hasta el lun 4-ene (23:59), o hasta que se llenen las 8
+ *     plazas, y los nuevos compradores reciben los PDF al pagar (ya no hay riesgo de cancelar).
+ *  Sin grupo confirmado, pasado el dom 20-dic la venta se queda en «en_recuento» y nadie puede pagar.
  */
 export const VENTAS_ABREN = new Date("2026-12-12T00:00:00+01:00");
-export const VENTAS_CIERRAN: Date | null = new Date("2027-01-05T23:59:59+01:00");
+export const FASE_PREVENTA_CIERRA = new Date("2026-12-20T23:59:59+01:00");
+export const VENTAS_CIERRAN: Date | null = new Date("2027-01-04T23:59:59+01:00");
 
-/** Día en que se cuenta si hay 4 inscritos (vie 8-ene-2027). Si no los hay, se devuelve todo. */
-export const RECUENTO_MINIMO = "2027-01-08";
+/** Día en que se cuenta si hay 4 inscritos (lun 21-dic-2026). Si no los hay, se devuelve todo. */
+export const RECUENTO_MINIMO = "2026-12-21";
+
+/** Clave (en clases_magia_config) que guarda cuándo se confirmó el grupo. */
+export const CLAVE_GRUPO_CONFIRMADO = "grupo_confirmado_en";
 
 /** ¿Se manda un correo de confirmación propio al pagar (resumen, fechas y PDFs del regalo)? */
 export const CORREO_CONFIRMACION = true;
@@ -148,7 +159,7 @@ export function cuenta(todas: InscripcionRegla[], ahora: Date): Cuenta {
   return { pagadas: p, min: PLAZAS_MIN, max: PLAZAS_MAX, llega: p >= PLAZAS_MIN, libres: Math.max(0, PLAZAS_MAX - plazasOcupadas(todas, ahora)) };
 }
 
-export type EstadoVenta = "antes" | "pendiente_aprobar" | "abierta" | "completa" | "cerrada";
+export type EstadoVenta = "antes" | "pendiente_aprobar" | "abierta" | "en_recuento" | "completa" | "cerrada";
 
 /**
  * Qué se puede hacer hoy. `prueba` = correo de prueba de Alain: salta "antes" y
@@ -157,14 +168,16 @@ export type EstadoVenta = "antes" | "pendiente_aprobar" | "abierta" | "completa"
 export function estadoVenta(
   ahora: Date,
   todas: InscripcionRegla[],
-  opts: { prueba?: boolean; aprobada?: boolean; abren?: Date; cierran?: Date | null; max?: number } = {}
+  opts: { prueba?: boolean; aprobada?: boolean; confirmado?: boolean; abren?: Date; cierran?: Date | null; max?: number } = {}
 ): EstadoVenta {
-  const { prueba = false, aprobada = VENTA_APROBADA, abren = VENTAS_ABREN, cierran = VENTAS_CIERRAN, max = PLAZAS_MAX } = opts;
+  const { prueba = false, aprobada = VENTA_APROBADA, confirmado = false, abren = VENTAS_ABREN, cierran = VENTAS_CIERRAN, max = PLAZAS_MAX } = opts;
   if (cierran && ahora.getTime() >= cierran.getTime()) return "cerrada";
   if (!prueba && plazasOcupadas(todas, ahora) >= max) return "completa";
   if (prueba) return "abierta";
   if (ahora.getTime() < abren.getTime()) return "antes";
   if (!aprobada) return "pendiente_aprobar";
+  // Pasada la preventa, solo se sigue vendiendo si el grupo ya está confirmado.
+  if (!confirmado && ahora.getTime() > FASE_PREVENTA_CIERRA.getTime()) return "en_recuento";
   return "abierta";
 }
 

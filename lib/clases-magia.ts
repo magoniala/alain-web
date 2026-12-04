@@ -13,7 +13,9 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getStripe } from "@/lib/stripe";
 import {
   PLAZAS_MAX,
+  PLAZAS_MIN,
   PRECIO,
+  CLAVE_GRUPO_CONFIRMADO,
   CORREO_CONFIRMACION,
   RECIBO_DE_STRIPE,
   cabe,
@@ -121,9 +123,9 @@ export async function inscripcion(id: string): Promise<Inscripcion | null> {
  */
 export async function situacionPublica(prueba = false): Promise<{ estado: EstadoVenta; libres: number }> {
   try {
-    const todas = await todasLasInscripciones();
+    const [todas, cfg] = await Promise.all([todasLasInscripciones(), leerConfig()]);
     const t = ahora();
-    return { estado: estadoVenta(t, todas, { prueba }), libres: Math.max(0, PLAZAS_MAX - plazasOcupadas(todas, t)) };
+    return { estado: estadoVenta(t, todas, { prueba, confirmado: !!cfg[CLAVE_GRUPO_CONFIRMADO] }), libres: Math.max(0, PLAZAS_MAX - plazasOcupadas(todas, t)) };
   } catch (e) {
     console.error("clases magia: no se pueden leer las inscripciones (¿sql/clases_magia.sql sin ejecutar?):", (e as Error).message);
     return { estado: "antes", libres: PLAZAS_MAX };
@@ -146,14 +148,14 @@ export interface DatosInscripcion {
   retorno: { base: string };
 }
 
-export type ResultadoCheckout = { url: string } | { error: "no_abierta" | "pendiente_aprobar" | "completa" | "cerrada" | "interno" | "stripe" };
+export type ResultadoCheckout = { url: string } | { error: "no_abierta" | "pendiente_aprobar" | "en_recuento" | "completa" | "cerrada" | "interno" | "stripe" };
 
 export async function crearCheckout(a: DatosInscripcion): Promise<ResultadoCheckout> {
   const cfg = await leerConfig();
   const prueba = esCorreoDePrueba(cfg, a.email);
   const t = ahora();
   const previas = await todasLasInscripciones();
-  const estado = estadoVenta(t, previas, { prueba });
+  const estado = estadoVenta(t, previas, { prueba, confirmado: !!cfg[CLAVE_GRUPO_CONFIRMADO] });
   if (estado !== "abierta") return { error: estado === "antes" ? "no_abierta" : estado };
 
   const d = desglose(PRECIO);
@@ -277,6 +279,27 @@ export async function confirmarInscripcion(sesion: Stripe.Checkout.Session) {
   }
 
   if (CORREO_CONFIRMACION) await enviarConfirmacion(ins);
+}
+
+/**
+ * Confirma el grupo (hay 4 o más pagadas): guarda la fecha y manda a todas las familias el correo
+ * ya con los PDF del regalo. Lo pulsa Alain desde el panel; no se ejecuta solo.
+ */
+export async function confirmarGrupo(): Promise<{ enviados: number; errores: string[] }> {
+  const cfg = await leerConfig();
+  if (cfg[CLAVE_GRUPO_CONFIRMADO]) throw new Error("El grupo ya estaba confirmado.");
+  const todas = await todasLasInscripciones();
+  const reales = todas.filter((c) => !c.prueba && vigente(c));
+  if (reales.length < PLAZAS_MIN) throw new Error(`Solo hay ${reales.length} pagadas: hacen falta ${PLAZAS_MIN}.`);
+  await guardarConfig(CLAVE_GRUPO_CONFIRMADO, new Date().toISOString());
+  let enviados = 0;
+  const errores: string[] = [];
+  for (const c of reales) {
+    const r = await enviarConfirmacion(c);
+    if (r.ok) enviados += 1;
+    else errores.push(`${c.nombre_nino} (${c.email}): ${r.error}`);
+  }
+  return { enviados, errores };
 }
 
 /** Manda (o reenvía) el correo de confirmación y deja apuntado si salió. No lanza nunca. */

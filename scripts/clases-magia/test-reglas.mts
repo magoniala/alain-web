@@ -99,10 +99,20 @@ test("precio vigente: 40 € con el IVA dentro (decidido el 4-dic: se vende a pa
   assert.equal(desglose(PRECIO).totalCent, 4000);
 });
 
-test("la venta cierra el 5-ene a las 23:59, pero las pruebas de Alain siguen pudiendo comprar", () => {
+test("la venta cierra el 4-ene a las 23:59, pero las pruebas de Alain siguen pudiendo comprar", () => {
   assert.ok(VENTAS_CIERRAN);
-  const justoAntes = new Date("2027-01-05T23:00:00+01:00");
-  const despues = new Date("2027-01-06T00:30:00+01:00");
-  assert.equal(estadoVenta(justoAntes, [], {}), "abierta");
-  assert.equal(estadoVenta(despues, [], {}), "cerrada");
+  const justoAntes = new Date("2027-01-04T23:00:00+01:00");
+  const despues = new Date("2027-01-05T00:30:00+01:00");
+  assert.equal(estadoVenta(justoAntes, [], { confirmado: true }), "abierta");
+  assert.equal(estadoVenta(despues, [], { confirmado: true }), "cerrada");
+});
+
+test("preventa: pasado el 20-dic sin grupo confirmado nadie puede pagar; con grupo confirmado, sí", () => {
+  const preventa = new Date("2026-12-18T12:00:00+01:00");
+  const recuento = new Date("2026-12-21T10:00:00+01:00");
+  assert.equal(estadoVenta(preventa, [], {}), "abierta");
+  assert.equal(estadoVenta(recuento, [], {}), "en_recuento");
+  assert.equal(estadoVenta(recuento, [], { confirmado: true }), "abierta");
+  // las pruebas de Alain siguen pudiendo comprar
+  assert.equal(estadoVenta(recuento, [], { prueba: true }), "abierta");
 });

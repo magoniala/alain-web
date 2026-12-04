@@ -3,6 +3,7 @@ import { requireAdminAuth } from "@/lib/admin-auth";
 import {
   CLAVES_CONFIG,
   ahora,
+  confirmarGrupo,
   db,
   devolver,
   enviarConfirmacion,
@@ -13,7 +14,10 @@ import {
   type MotivoDevolucion,
 } from "@/lib/clases-magia";
 import {
+  CLAVE_GRUPO_CONFIRMADO,
+  FASE_PREVENTA_CIERRA,
   HORA_SESION,
+  RECUENTO_MINIMO,
   PLAZAS_MAX,
   PLAZAS_MIN,
   PRECIO,
@@ -28,7 +32,7 @@ import {
 
 // Panel → Clases de magia: inscripciones, n de 4 y plazas n de 8, devoluciones
 // (por Stripe o marcadas a mano) y ajustes (correos de prueba y PDFs del regalo).
-// Lo único que envía un correo es «reenviar_correo» (confirmación a quien pagó), y solo si lo pulsas tú.
+// Solo envían correos «reenviar_correo» y «confirmar_grupo» (confirmación a quien pagó), y solo si los pulsas tú.
 
 const MOTIVOS: MotivoDevolucion[] = ["minimo_no", "desistimiento", "manual"];
 
@@ -42,7 +46,8 @@ export async function GET(req: Request) {
     ]);
     const t = ahora();
     return NextResponse.json({
-      estado: estadoVenta(t, todas),
+      estado: estadoVenta(t, todas, { confirmado: !!cfg[CLAVE_GRUPO_CONFIRMADO] }),
+      grupoConfirmadoEn: cfg[CLAVE_GRUPO_CONFIRMADO] ?? null,
       cuenta: cuenta(todas, t),
       oferta: {
         precio: desglose(PRECIO),
@@ -50,6 +55,8 @@ export async function GET(req: Request) {
         aprobada: VENTA_APROBADA,
         abren: VENTAS_ABREN,
         cierran: VENTAS_CIERRAN,
+        fasePreventaCierra: FASE_PREVENTA_CIERRA,
+        recuento: RECUENTO_MINIMO,
         sesiones: SESIONES,
         hora: HORA_SESION,
         min: PLAZAS_MIN,
@@ -89,6 +96,11 @@ export async function POST(req: Request) {
           }
         }
         return NextResponse.json({ ok: true, hechas, errores });
+      }
+      case "confirmar_grupo": {
+        // Hay 4 o más pagadas: se guarda la confirmación y se manda a cada familia el correo con los PDF.
+        const r = await confirmarGrupo();
+        return NextResponse.json({ ok: true, ...r });
       }
       case "reenviar_correo": {
         const todas = await todasLasInscripciones();

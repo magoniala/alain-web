@@ -24,7 +24,7 @@ export interface Contenido {
   quien: Seccion;
   minimo: Seccion;
   desistimiento: Seccion;
-  estado: Record<"antes" | "pendiente_aprobar" | "completa" | "cerrada", string>;
+  estado: Record<"antes" | "pendiente_aprobar" | "en_recuento" | "completa" | "cerrada", string>;
   form: {
     titulo: string;
     nino: string;
@@ -52,7 +52,7 @@ export interface Contenido {
     errores: Record<string, string>;
     privacidad: string;
   };
-  gracias: { titulo: string; texto: string; regaloTitulo: string; regaloTexto: string; tarjeta: string; carta: string; confirmando: string; recargar: string; volver: string };
+  gracias: { titulo: string; texto: string; textoReserva: string; regaloTitulo: string; regaloTexto: string; tarjeta: string; carta: string; confirmando: string; recargar: string; volver: string };
   quedan: (n: number) => string;
 }
 
@@ -90,7 +90,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     regalo: {
       titulo: "Si es un regalo",
-      parrafos: ["Al apuntarte puedes marcar que es un regalo y escribir tu nombre y un mensaje. En cuanto pagas, te llegan por correo (y los ves en pantalla) una tarjeta regalo para imprimir (PDF) y una carta mágica para el niño o la niña (PDF), para que lo tenga en la mano el día de Papá Noel o de los Reyes. También te contamos todo lo que hay que saber de las clases.", "Si el niño o la niña tiene correo, puedes dejarlo para mandarle el enlace de las clases: no le escribimos hasta enero, para no estropear la sorpresa. Si no, el enlace te llega a ti."],
+      parrafos: ["Al apuntarte puedes marcar que es un regalo y escribir tu nombre y un mensaje. En cuanto se confirma el grupo te llegan por correo (y los ves en pantalla) una tarjeta regalo para imprimir (PDF) y una carta mágica para el niño o la niña (PDF), para que lo tenga en la mano el día de Papá Noel o de los Reyes. Hasta entonces no hay nada que imprimir, para que nunca regales algo que luego no se haga. Si el grupo ya está confirmado cuando compras, los recibes al pagar.", "Si el niño o la niña tiene correo, puedes dejarlo para mandarle el enlace de las clases: no le escribimos hasta enero, para no estropear la sorpresa. Si no, el enlace te llega a ti."],
     },
     quien: {
       titulo: "Quién da las clases",
@@ -98,7 +98,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     minimo: {
       titulo: "Y si no hay grupo",
-      parrafos: ["Para que haya clase hace falta un mínimo de 4 niños. El viernes 8 de enero se cuenta cuántos hay: si no se llega, se devuelve todo el dinero."],
+      parrafos: ["Para que haya clase hace falta un mínimo de 4 niños. Del 12 al 20 de diciembre es una preventa: se paga y se reserva plaza. El lunes 21 de diciembre se confirma el grupo. Si somos 4 o más, las clases se hacen, te mandamos los PDF del regalo y las inscripciones siguen abiertas hasta el 4 de enero (o hasta llenar las 8 plazas). Si no se llega a 4, se devuelve todo el dinero y no hay clases."],
     },
     desistimiento: {
       titulo: "Desistimiento y devoluciones",
@@ -110,6 +110,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     estado: {
       antes: "Las inscripciones abren el sábado 12 de diciembre.",
       pendiente_aprobar: "Las inscripciones abren en breve.",
+      en_recuento: "La preventa ha terminado. El lunes 21 de diciembre se confirma el grupo; si hay grupo, las inscripciones se reabren hasta el 4 de enero.",
       completa: "Grupo completo: ya están las 8 plazas.",
       cerrada: "Las inscripciones están cerradas.",
     },
@@ -143,6 +144,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
         edad: "Las clases son desde los 8 años.",
         idioma_nino: "Elige el idioma.",
         email_familia: "Ese correo de la familia no parece válido.",
+        en_recuento: "La preventa ha terminado: el lunes 21 de diciembre se confirma el grupo.",
         consentimiento: "Para apuntarte hace falta autorizar la grabación de las clases.",
         no_abierta: "Las inscripciones aún no están abiertas.",
         pendiente_aprobar: "Las inscripciones abren en breve.",
@@ -153,7 +155,8 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     gracias: {
       titulo: "Gracias. Ya hay plaza.",
-      texto: "El pago se ha recibido y te hemos mandado un correo con el resumen. Antes de la primera clase (miércoles 13 de enero) te mando el enlace para conectarse.",
+      texto: "El pago se ha recibido y el grupo está confirmado: las clases se hacen. Te hemos mandado un correo con el resumen. Antes de la primera clase (miércoles 13 de enero) te mando el enlace para conectarse.",
+      textoReserva: "El pago se ha recibido y tu plaza está reservada. Es una preventa: el lunes 21 de diciembre te escribo para decirte si se confirma el grupo (hacen falta 4). Si no se llega, se te devuelve todo el dinero. Te hemos mandado un correo con el resumen.",
       regaloTitulo: "Tu regalo",
       regaloTexto: "Descarga e imprime la tarjeta regalo y la carta mágica.",
       tarjeta: "Tarjeta regalo (PDF)",
@@ -197,7 +200,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     regalo: {
       titulo: "Opari bada",
-      parrafos: ["Izena ematean opari bat dela markatu eta zure izena eta mezu bat idatz ditzakezu. Ordaindu bezain laster, posta elektronikoz (eta pantailan) jasoko duzu opari-txartel bat inprimatzeko (PDF) eta magia-gutun bat haurrarentzat (PDF), Olentzeroren edo Errege Magoen egunean eskuan izan dezan. Klaseei buruz jakin behar den guztia ere kontatuko dizugu.", "Haurrak posta elektronikoa badu, utzi dezakezu klaseen esteka bidaltzeko: urtarrilera arte ez diogu idatziko, sorpresa ez apurtzeko. Ez badu, esteka zuri iritsiko zaizu."],
+      parrafos: ["Izena ematean opari bat dela markatu eta zure izena eta mezu bat idatz ditzakezu. Taldea berretsi bezain laster, posta elektronikoz (eta pantailan) jasoko duzu opari-txartel bat inprimatzeko (PDF) eta magia-gutun bat haurrarentzat (PDF), Olentzeroren edo Errege Magoen egunean eskuan izan dezan. Ordura arte ez dago ezer inprimatzeko, inoiz egingo ez den ezer oparitu ez dezazun. Taldea jada berretsita badago erosten duzunean, ordaintzean jasoko dituzu.", "Haurrak posta elektronikoa badu, utzi dezakezu klaseen esteka bidaltzeko: urtarrilera arte ez diogu idatziko, sorpresa ez apurtzeko. Ez badu, esteka zuri iritsiko zaizu."],
     },
     quien: {
       titulo: "Nork ematen ditu klaseak",
@@ -205,7 +208,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     minimo: {
       titulo: "Eta talderik ez bada",
-      parrafos: ["Klasea izateko gutxienez 4 haur behar dira. Urtarrilaren 8an, ostiralean, zenbatuko dugu zenbat diren: horra iristen ez bada, dirua osorik itzultzen da."],
+      parrafos: ["Klasea izateko gutxienez 4 haur behar dira. Abenduaren 12tik 20ra aurre-salmenta da: ordaindu eta plaza gordetzen da. Abenduaren 21ean, astelehenean, taldea berretsiko da. 4 edo gehiago bagara, klaseak egingo dira, opariaren PDFak bidaliko dizkizugu eta izen-emateak urtarrilaren 4ra arte irekita egongo dira (edo 8 plazak bete arte). 4ra iristen ez bada, dirua osorik itzultzen da eta ez dago klaserik."],
     },
     desistimiento: {
       titulo: "Atzera egitea eta itzulketak",
@@ -217,6 +220,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     estado: {
       antes: "Izen-emateak abenduaren 12an irekiko dira.",
       pendiente_aprobar: "Izen-emateak laster irekiko dira.",
+      en_recuento: "Aurre-salmenta amaitu da. Abenduaren 21ean taldea berretsiko da; talderik badago, izen-emateak urtarrilaren 4ra arte irekiko dira berriro.",
       completa: "Taldea beteta: 8 plazak hartuta daude.",
       cerrada: "Izen-emateak itxita daude.",
     },
@@ -250,6 +254,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
         edad: "Klaseak 8 urtetik aurrerakoak dira.",
         idioma_nino: "Aukeratu hizkuntza.",
         email_familia: "Familiaren posta elektroniko hori ez dirudi baliozkoa.",
+        en_recuento: "Aurre-salmenta amaitu da: abenduaren 21ean taldea berretsiko da.",
         consentimiento: "Izena emateko klaseen grabazioa baimendu behar da.",
         no_abierta: "Izen-emateak ez daude oraindik irekita.",
         pendiente_aprobar: "Izen-emateak laster irekiko dira.",
@@ -260,7 +265,8 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     gracias: {
       titulo: "Eskerrik asko. Plaza duzu.",
-      texto: "Ordainketa jaso da eta laburpena duen posta elektroniko bat bidali dizugu. Lehen klasea baino lehen (urtarrilaren 13an, asteazkena) konektatzeko esteka bidaliko dizut.",
+      texto: "Ordainketa jaso da eta taldea berretsita dago: klaseak egingo dira. Laburpena duen posta elektroniko bat bidali dizugu. Lehen klasea baino lehen (urtarrilaren 13an, asteazkena) konektatzeko esteka bidaliko dizut.",
+      textoReserva: "Ordainketa jaso da eta zure plaza gordeta dago. Aurre-salmenta da: abenduaren 21ean idatziko dizut taldea berretsi den esateko (4 behar dira). Iristen ez bada, dirua osorik itzuliko zaizu. Laburpena duen posta elektroniko bat bidali dizugu.",
       regaloTitulo: "Zure oparia",
       regaloTexto: "Deskargatu eta inprimatu opari-txartela eta magia-gutuna.",
       tarjeta: "Opari-txartela (PDF)",

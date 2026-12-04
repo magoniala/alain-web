@@ -10,7 +10,7 @@ import Link from "next/link";
 import { CONTENIDO } from "./_contenido";
 import CompraForm from "./CompraForm";
 import { inscripcion, leerConfig, situacionPublica } from "@/lib/clases-magia";
-import { PLAZAS_MAX, vigente, type Idioma } from "@/lib/clases-magia-reglas";
+import { CLAVE_GRUPO_CONFIRMADO, PLAZAS_MAX, vigente, type Idioma } from "@/lib/clases-magia-reglas";
 import { BOTON_PAGO, FECHAS_TEXTO, infoPrevia, precioVisible } from "@/lib/clases-magia-textos";
 
 export const dynamic = "force-dynamic";
@@ -130,8 +130,9 @@ export async function Gracias({ idioma, r }: { idioma: Idioma; r?: string }) {
   const sub = idioma === "eu" ? "/eskerrak" : "/gracias";
   const ins = r ? await inscripcion(r).catch(() => null) : null;
   const pagada = !!ins && vigente(ins);
-  const cfg = ins?.es_regalo && pagada ? await leerConfig().catch(() => ({}) as Record<string, string>) : {};
-  const pdfs = [
+  const cfg = pagada ? await leerConfig().catch(() => ({}) as Record<string, string>) : {};
+  const confirmado = !!(cfg as Record<string, string>)[CLAVE_GRUPO_CONFIRMADO];
+  const pdfs = !confirmado ? [] : [
     [c.gracias.tarjeta, (cfg as Record<string, string>).pdf_tarjeta_url],
     [c.gracias.carta, (cfg as Record<string, string>).pdf_carta_url],
   ].filter((x): x is [string, string] => !!x[1]);
@@ -142,7 +143,7 @@ export async function Gracias({ idioma, r }: { idioma: Idioma; r?: string }) {
         {pagada ? (
           <>
             <h1 style={{ fontSize: "clamp(2rem,5vw,2.6rem)", fontWeight: 500, letterSpacing: "-0.02em", marginBottom: "1rem" }}>{c.gracias.titulo}</h1>
-            <p style={p}>{c.gracias.texto}</p>
+            <p style={p}>{confirmado ? c.gracias.texto : c.gracias.textoReserva}</p>
             {ins?.es_regalo && pdfs.length > 0 && (
               <div style={{ marginTop: "1.8rem" }}>
                 <h2 style={h2}>{c.gracias.regaloTitulo}</h2>
