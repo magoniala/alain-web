@@ -73,6 +73,24 @@ export const horaMadrid = () => Number(new Intl.DateTimeFormat("en-GB", { timeZo
 export const cancelado = (estado: string | null | undefined) => /cancel|anul|aplaz|suspend/i.test(estado ?? "");
 /** Sesiones recurrentes (« · Sesión NN», como Eguzkilore): solo guion y maleta (decisión de Alain, 23-11-2026). */
 export const esRecurrente = (nombre: string) => /·\s*Sesi[oó]n/i.test(nombre);
+
+/** Formato del evento para componer los mensajes: un solo sitio, o varios locales / itinerante (4-12-2026). */
+export type Formato = "sitio" | "itinerante";
+/** Manda el campo `formato` del evento (lo pone el panel al editar); si está vacío, se deduce del nombre, el show y el lugar. */
+export function formatoDe(ev: { nombre: string; frontmatter?: Record<string, unknown> | null }): Formato {
+  const f = String(ev.frontmatter?.formato ?? "").trim().toLowerCase();
+  if (/itiner|varios|locales/.test(f)) return "itinerante";
+  if (/sitio|fijo|uno/.test(f)) return "sitio";
+  const t = `${ev.nombre} ${ev.frontmatter?.show_base ?? ""} ${ev.frontmatter?.lugar ?? ""}`;
+  return /itinerant|ibiltari|\bbares\b|\blocales\b|tabernak|kalejira|de bar en bar|ruta de/i.test(t) ? "itinerante" : "sitio";
+}
+
+/** Idioma de los mensajes: manda el del evento (`idioma`, se elige en el panel); si no, el de la ficha; si tampoco, euskera. */
+export const idiomaMensajes = (fmIdioma: unknown, fichaIdioma: string | null | undefined): "es" | "eu" => {
+  const e = String(fmIdioma ?? "").trim().toLowerCase();
+  if (e === "es" || e === "eu") return e;
+  return fichaIdioma === "es" ? "es" : "eu";
+};
 const conReserva = (viaPago: unknown) => /reserva/i.test(String(viaPago ?? "")) && !/sin reserva/i.test(String(viaPago ?? ""));
 
 /** Valor del frontmatter → estado del paso. Vacío = pendiente; "-" = no aplica; cualquier otra cosa (sí, true, fecha) = hecho. */
@@ -145,6 +163,107 @@ function horas(hora: unknown): { inicio: string | null; llegada: string | null }
   return { inicio: `${h}:${mi}`, llegada: `${(h + 22) % 24}:${mi}` };
 }
 
+/** 1191.85 → "1.191,85 €". Vacío o no numérico → null. */
+export function euros(v: unknown): string | null {
+  const s = String(v ?? "").trim().replace(",", ".");
+  const n = Number(s);
+  if (!s || !Number.isFinite(n)) return null;
+  const [ent, dec] = n.toFixed(2).split(".");
+  return `${ent.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${dec} €`;
+}
+
+/** Línea de factura y pago del Mensaje 1, con lo que diga el evento («cómo se cobra» e importes). */
+export function lineaPago(fm: Record<string, unknown>): string {
+  // Los trozos «IVA 21 %» o «IRPF 15 %» sobran: los importes ya lo dicen.
+  const via = String(fm.via_pago ?? "")
+    .split(/\s+·\s+/)
+    .map((x) => x.trim())
+    .filter((x) => x && !/^(IVA|IRPF)\b/i.test(x))
+    .join(", ")
+    .replace(/[.\s]+$/, "");
+  const tot = euros(fm.importe_total);
+  const neto = euros(fm.importe_neto);
+  const importes = tot && neto && tot !== neto ? `Son ${tot} con IVA; con la retención del IRPF, ${neto} a transferir.` : tot ? `Son ${tot} con IVA.` : "";
+  return [via ? `Para que lo tengas, la factura y el pago: ${via}.` : "Para que lo tengas, la factura y el pago: [cuándo te mando la factura, cómo se paga y hasta cuándo].", importes].filter(Boolean).join(" ");
+}
+
+/** Lista numerada por bloques (el número sigue de un bloque a otro), para que el cliente conteste todo de una vez. */
+function numerar(bloques: [string, string[]][]): string[] {
+  let n = 0;
+  const out: string[] = [];
+  for (const [titulo, lineas] of bloques) {
+    if (!lineas.length) continue;
+    out.push("", titulo);
+    for (const l of lineas) out.push(`${++n}. ${l}`);
+  }
+  return out;
+}
+
+const FACTURACION = "Razón social (nombre fiscal), NIF, dirección fiscal y el correo al que te mando la factura. Si factura un ayuntamiento, dime también si hace falta número de expediente o algún portal concreto.";
+
+/** Mensaje 1 (al cerrar): bloque base + bloque del formato. Decisión de Alain, 4-12-2026: los mínimos idas y vueltas. */
+function mensaje1(ev: EventoBase, nombre: string, show: string, inicio: string | null, sitio: string, formato: Formato): string {
+  const fm = ev.frontmatter ?? {};
+  const it = formato === "itinerante";
+  const cartel = estadoDeValor(fm.cartel_enviado).estado !== "no_aplica";
+  const cuando = `${fechaLarga(ev.fecha_evento)}${inicio ? ` a las ${inicio}` : it ? "" : " a las [hora]"}${it ? "" : sitio ? ` en ${sitio}` : " en [sitio]"}`;
+  const bloques: [string, string[]][] = [["Facturación", [FACTURACION]]];
+  if (it)
+    bloques.push([
+      "Los locales",
+      [
+        "La lista de locales en el orden en que voy: nombre y dirección de cada uno, hora de inicio y de fin, y cuánto tiempo estoy en cada uno.",
+        "Si cada local sabe ya que voy.",
+        "Dónde quedamos el primer día y a qué hora (punto de encuentro).",
+        "Dónde puedo aparcar y dónde dejo la bolsa mientras voy de un local a otro.",
+        "Quién es la persona de contacto durante el evento, con su móvil.",
+        "Si voy yo solo o con más magos.",
+        "Qué puedo y qué no puedo hacer en cada local: ruido, espacio, mesas.",
+      ],
+    ]);
+  else bloques.push(["Del sitio", ["Lo que necesito del sitio, que ya iba en el presupuesto: [mesa / toma de corriente / sonido / iluminación / sitio para dejar las cosas]. Te lo repito para que no se nos pase a ninguno de los dos; si algo no puede ser, dímelo y lo adapto."]]);
+  bloques.push(["Factura y pago", [lineaPago(fm)]]);
+  if (cartel) bloques.push(["Difusión", ["El cartel y el texto para difundir van incluidos. Te los mando [hoy / mañana]."]]);
+  return [
+    `Perfecto${nombre ? `, ${nombre}` : ""}. Queda cerrado: ${show}, el ${cuando}.`,
+    "",
+    "Para dejarlo todo organizado de una vez, te paso lo que necesito. Contéstame a todo junto cuando puedas, con el número delante:",
+    ...numerar(bloques),
+    ...(cartel ? [] : ["", "Con esto ya lo tenemos todo. Te escribo la semana del evento para cerrar los últimos detalles."]),
+  ].join("\n");
+}
+
+/** Mensaje 4 (7 días): cerrar la logística de una vez, con el bloque del formato. */
+function mensaje7dias(nombre: string, llegada: string | null, formato: Formato): string {
+  const it = formato === "itinerante";
+  const facturacion = `Si todavía no me los has pasado: ${FACTURACION.charAt(0).toLowerCase()}${FACTURACION.slice(1)}`;
+  const lineas = it
+    ? [
+        "Si la lista de locales y horarios sigue igual. Si ha cambiado algo, pásamela otra vez con el orden, las direcciones y las horas de cada uno.",
+        "Que cada local sabe que voy.",
+        "Dónde quedamos el primer día y a qué hora.",
+        "Dónde aparco y dónde dejo la bolsa.",
+        "La persona de contacto durante el evento y su móvil.",
+        "Si voy yo solo o con más magos.",
+        "Si hay algo que no pueda hacer en algún local (ruido, espacio, mesas).",
+        facturacion,
+      ]
+    : [
+        "La ubicación exacta de dónde se hace.",
+        "El teléfono de quien vaya a estar allí como responsable, para poder contactar por cualquier cosa: dónde aparcar, por dónde entrar el material o ver la sala.",
+        facturacion,
+      ];
+  return [
+    `Hola${nombre ? ` ${nombre}` : ""}, ya tenemos el show a la vuelta de la esquina.`,
+    "",
+    "Para cerrarlo, contéstame a todo junto con el número delante:",
+    "",
+    ...lineas.map((l, i) => `${i + 1}. ${l}`),
+    "",
+    it ? "Yo estaré en el punto de encuentro con margen, a la hora que me digas." : `Yo llego dos horas antes, a las ${llegada ?? "[hora]"}, para montar y probarlo todo con calma.`,
+  ].join("\n");
+}
+
 /**
  * Borrador del mensaje de un paso, en castellano, con las plantillas del protocolo.
  * Devuelve también lo que hay que avisar a Alain (adjuntos, datos que faltan).
@@ -155,15 +274,16 @@ export function borradorPaso(clave: ClavePaso, ev: EventoBase, contacto: string,
   const show = String(fm.show_base ?? "").trim() || "el show";
   const sitio = String(fm.lugar ?? "").trim();
   const { inicio, llegada } = horas(fm.hora);
+  const formato = formatoDe(ev);
   const faltan: string[] = [];
-  if (!inicio) faltan.push("la hora");
-  if (!sitio && (clave === "mensaje_1")) faltan.push("el lugar");
+  if (!inicio && formato === "sitio") faltan.push("la hora");
+  if (!sitio && clave === "mensaje_1" && formato === "sitio") faltan.push("el lugar");
   const aviso = faltan.length ? ` Falta ${faltan.join(" y ")} en el evento: complétalo en el texto.` : "";
   switch (clave) {
     case "mensaje_1":
       return {
-        texto: `Perfecto${nombre ? `, ${nombre}` : ""}. Queda cerrado: ${show} el ${fechaLarga(ev.fecha_evento)}${inicio ? ` a las ${inicio}` : " a las [hora]"}${sitio ? ` en ${sitio}` : " en [sitio]"}.\n\nTres cosas y te dejo tranquilo:\n\n1. Datos de facturación: nombre fiscal, NIF y dirección. Si factura un ayuntamiento, dime también si hace falta número de expediente o algún portal concreto.\n\n2. Un recordatorio de lo que necesito del sitio, que ya iba en el presupuesto: [mesa / toma de corriente / sonido / iluminación / sitio para dejar las cosas]. Te lo repito aquí solo para que no se nos pase a ninguno de los dos.\n\n3. El cartel y el texto para difundir van incluidos. Te los mando [hoy / mañana].`,
-        nota: `Ajusta el punto 2 (lo que necesitas del sitio) y quita el 3 si este evento no lleva cartel. Si ya tienes sus datos fiscales, quita el 1.${aviso}`,
+        texto: mensaje1(ev, nombre, show, inicio, sitio, formato),
+        nota: `Formato: ${formato === "itinerante" ? "varios locales / itinerante" : "un solo sitio"} (se cambia en Eventos → Editar). Revisa la primera línea (show, fecha, sitio) y quita lo que ya tengas o no aplique: mira antes la ficha. «Factura y pago» sale de «Cómo se cobra» y los importes del evento.${aviso}`,
       };
     case "cartel":
       return {
@@ -177,8 +297,8 @@ export function borradorPaso(clave: ClavePaso, ev: EventoBase, contacto: string,
       };
     case "mensaje_7dias":
       return {
-        texto: `Hola${nombre ? ` ${nombre}` : ""}, ya tenemos el show a la vuelta de la esquina.\n\nDos cosas para cerrarlo:\n\n1. La ubicación exacta de dónde se hace.\n2. El teléfono de quien vaya a estar allí como responsable, para poder contactar por cualquier cosa: dónde aparcar, por dónde entrar el material o ver la sala.\n\nYo llego dos horas antes, a las ${llegada ?? "[hora]"}, para montar y probarlo todo con calma.`,
-        nota: `Si ya tienes la ubicación exacta o el contacto del responsable, quita esa parte.${aviso}`,
+        texto: mensaje7dias(nombre, llegada, formato),
+        nota: `Formato: ${formato === "itinerante" ? "varios locales / itinerante" : "un solo sitio"}. Quita lo que ya tengas (ubicación, contacto, datos de facturación): mira antes la ficha.${aviso}`,
       };
     case "mensaje_vispera":
       return {

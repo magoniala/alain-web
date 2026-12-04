@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { requireAdminAuth } from "@/lib/admin-auth";
-import { crearEvento, editarEvento, listarEventos, marcarPaso, sugerirEvento, type DatosNuevoEvento } from "@/lib/eventos";
+import { borrarEvento, crearEvento, editarEvento, listarEventos, marcarPaso, sugerirEvento, type CambiosEvento, type DatosNuevoEvento } from "@/lib/eventos";
 
 // Pestaña «Eventos» del panel (23-11-2026).
 //
 //   GET  /api/admin/eventos                                  → eventos (60 días atrás en adelante) con sus pasos, post-evento y fichas ganadas sin evento
 //   POST { accion: "paso", id, estado }                      → hecho | no_aplica | pendiente
-//   POST { accion: "editar", id, fecha_evento?, estado_evento? }
+//   POST { accion: "editar", id, ...CambiosEvento }          → ficha, fecha, estado, datos, cartel, recurrente, formato, idioma (4-12-2026)
+//   POST { accion: "borrar", id }                            → borra el evento, sus pasos y sus tarjetas abiertas (4-12-2026)
 //   POST { accion: "crear", ...DatosNuevoEvento }            → crea el evento y su checklist (el espejo escribe la nota del vault)
 //   POST { accion: "sugerir", ficha_id }                     → rellena el formulario con lo del Registro (IA)
 
@@ -29,8 +30,13 @@ export async function POST(req: Request) {
         if (!["hecho", "no_aplica", "pendiente"].includes(estado)) throw new Error("Estado no válido.");
         return NextResponse.json(await marcarPaso(String(body.id), estado as "hecho" | "no_aplica" | "pendiente"));
       }
-      case "editar":
-        return NextResponse.json(await editarEvento(String(body.id), { fecha_evento: body.fecha_evento ? String(body.fecha_evento) : undefined, estado_evento: body.estado_evento ? String(body.estado_evento) : undefined }));
+      case "editar": {
+        const { accion: _a, id, ...cambios } = body;
+        void _a;
+        return NextResponse.json(await editarEvento(String(id), cambios as CambiosEvento));
+      }
+      case "borrar":
+        return NextResponse.json(await borrarEvento(String(body.id)));
       case "crear":
         return NextResponse.json({ ok: true, evento: await crearEvento(body as unknown as DatosNuevoEvento) });
       case "sugerir":

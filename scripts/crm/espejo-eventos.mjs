@@ -16,9 +16,18 @@
 //   4. Nota generada Vías/Eventos/00 Pasos de eventos.md: lo pendiente, para la
 //      skill de planificación diaria (preparación → nota diaria).
 //
+// Desde el panel (4-12-2026, /admin → Eventos → Editar / Borrar):
+//   0a. Evento borrado (lápida en eventos_borrados) → su nota sale de 📅 EVENTOS a
+//       04 - ARCHIVO/📅 Eventos borrados y no se vuelve a dar de alta.
+//   0b. Nombre cambiado en el panel (frontmatter._nombre_anterior) → se renombra la nota.
+//   3.  Campos editados en el panel (frontmatter._panel: ficha, contacto, hora, lugar,
+//       show, cobro, importes, cartel, formato, idioma) → se copian al frontmatter de la
+//       nota si el panel cambió después del último espejo. Así post-evento.mjs, que lee
+//       el vault, ve la ficha enlazada.
+//
 // Uso suelto:  node scripts/crm/espejo-eventos.mjs [--comprobar]
 
-import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, existsSync, renameSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -37,6 +46,8 @@ const CLAVE_VAULT = {
   maleta: "prep_maleta",
   post: "prep_post",
 };
+/** Campos que se editan en el panel (igual que CAMPOS_PANEL de lib/eventos.ts). */
+const CAMPOS_PANEL = ["cliente_ficha", "cliente", "hora", "lugar", "show_base", "via_pago", "importe_total", "importe_neto", "cartel_enviado", "formato", "idioma"];
 const ORDEN_FM = ["tags", "negocio", "cliente_ficha", "cliente", "fecha_evento", "hora", "lugar", "estado_evento", "show_base", "via_pago", "importe_total", "importe_neto", "factura_emitida", "fecha_cobro", "cartel_enviado", "rider_enviado", "mensaje_7dias", "mensaje_vispera", "prep_guion", "prep_material", "prep_ensayo", "prep_maleta", "prep_post", "testimonio_pedido", "testimonio_recibido"];
 
 const hoyMadrid = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date());
@@ -67,7 +78,8 @@ function partir(texto) {
 function leerFm(fmTexto) {
   const fm = {};
   for (const l of fmTexto.split("\n")) {
-    const k = /^([a-z_]+):\s*(.*)$/.exec(l);
+    // Con cifras: si no, `mensaje_7dias` no se leía nunca y el paso iba y venía entre hecho y pendiente (4-12-2026).
+    const k = /^([a-z_][a-z0-9_]*):\s*(.*)$/.exec(l);
     if (!k) continue;
     fm[k[1]] = k[2].replace(/\s+#.*$/, "").trim().replace(/^["']|["']$/g, "");
   }
@@ -95,7 +107,7 @@ export async function espejoEventos({ url, key, vaultCharlas, comprobar = false 
     if (!r.ok) throw new Error(`${ruta.split("?")[0]}: ${r.status} ${t.slice(0, 200)}`);
     return t.trim() ? JSON.parse(t) : null;
   };
-  const informe = { altas: [], renombradas: [], notas_nuevas: [], a_vault: [], a_tabla: [], avisos: [] };
+  const informe = { altas: [], renombradas: [], notas_nuevas: [], a_vault: [], a_tabla: [], borradas: [], avisos: [] };
   const hoy = hoyMadrid();
   const empresa = join(vaultCharlas, "..", "..", "..");
   const raiz = join(empresa, "..", "..");
@@ -118,6 +130,43 @@ export async function espejoEventos({ url, key, vaultCharlas, comprobar = false 
   const filas = (await rest("eventos?select=*&carril=eq.magia")) ?? [];
   const pasos = filas.length ? (await rest(`eventos_pasos?select=*&evento_id=in.(${filas.map((e) => e.id).join(",")})`)) ?? [] : [];
   const porNombre = new Map(filas.map((e) => [e.nombre, e]));
+
+  // --- 0a · eventos borrados en el panel: la nota sale de 📅 EVENTOS (si no, se volvería a dar de alta) ---
+  let lapidas = [];
+  try {
+    lapidas = (await rest("eventos_borrados?select=*&nota_movida_en=is.null")) ?? [];
+  } catch {
+    // Sin la tabla (sql/eventos_borrados.sql sin aplicar) no hay borrados: nada que hacer.
+  }
+  for (const l of lapidas) {
+    const n = notas.get(l.nombre);
+    // Si ya hay otra vez un evento vivo con ese nombre (recreado), la nota es suya: no se toca.
+    if (n && !porNombre.has(l.nombre)) {
+      const destDir = join(raiz, "04 - ARCHIVO", "📅 Eventos borrados");
+      let dest = join(destDir, `${l.nombre}.md`);
+      for (let i = 2; existsSync(dest); i++) dest = join(destDir, `${l.nombre} (${i}).md`);
+      if (!comprobar) {
+        mkdirSync(destDir, { recursive: true });
+        renameSync(n.ruta, dest);
+      }
+      notas.delete(l.nombre);
+      informe.borradas.push(l.nombre);
+    }
+    if (!comprobar) await rest(`eventos_borrados?nombre=eq.${encodeURIComponent(l.nombre)}`, { method: "PATCH", body: JSON.stringify({ nota_movida_en: new Date().toISOString() }) });
+  }
+
+  // --- 0b · nombre cambiado en el panel (recurrente, título o ficha): se renombra la nota ---
+  for (const e of filas) {
+    const antes = e.frontmatter?._nombre_anterior;
+    if (!antes || antes === e.nombre || notas.has(e.nombre)) continue;
+    const n = notas.get(antes);
+    if (!n) continue;
+    const ruta = join(dir, `${e.nombre}.md`);
+    if (!comprobar) renameSync(n.ruta, ruta);
+    notas.delete(antes);
+    notas.set(e.nombre, { ...n, ruta });
+    informe.renombradas.push(`${antes} → ${e.nombre} (desde el panel)`);
+  }
   const huerfanas = filas.filter((e) => !notas.has(e.nombre) && e.espejado_en);
 
   // --- 1 · altas y renombres ---
@@ -165,7 +214,9 @@ export async function espejoEventos({ url, key, vaultCharlas, comprobar = false 
       informe.avisos.push(`${e.nombre}: la nota no está en el vault (¿renombrada o movida?)`);
       continue;
     }
-    const fm = { tags: null, negocio: "magia", ...(e.frontmatter ?? {}), fecha_evento: e.fecha_evento, estado_evento: e.estado_evento };
+    // Las claves internas del panel (_panel, _nombre_anterior) no van a la nota.
+    const fmPanel = Object.fromEntries(Object.entries(e.frontmatter ?? {}).filter(([k]) => !k.startsWith("_")));
+    const fm = { tags: null, negocio: "magia", ...fmPanel, fecha_evento: e.fecha_evento, estado_evento: e.estado_evento };
     const lineas = ["tags:", "  - evento"];
     const claves = [...ORDEN_FM.filter((k) => k !== "tags"), ...Object.keys(fm).filter((k) => !ORDEN_FM.includes(k) && k !== "tags")];
     for (const k of claves) if (k in fm) lineas.push(`${k}:${yaml(fm[k])}`);
@@ -199,6 +250,16 @@ export async function espejoEventos({ url, key, vaultCharlas, comprobar = false 
       if (tablaCambio) fmTexto = ponerClave(fmTexto, "estado_evento", e.estado_evento);
       else cambiosFila.estado_evento = vEstado;
       informe[tablaCambio ? "a_vault" : "a_tabla"].push(`${nombreCorto(nombre)}: estado ${tablaCambio ? e.estado_evento : vEstado}`);
+    }
+    // Campos editados en el panel después del último espejo → a la nota.
+    if (tablaCambio && Array.isArray(e.frontmatter?._panel)) {
+      for (const k of e.frontmatter._panel) {
+        if (!CAMPOS_PANEL.includes(k)) continue;
+        const v = e.frontmatter[k] ?? "";
+        if (String(n.fm[k] ?? "") === String(v)) continue;
+        fmTexto = ponerClave(fmTexto, k, v);
+        informe.a_vault.push(`${nombreCorto(nombre)}: ${k} = ${String(v) || "(vacío)"}`);
+      }
     }
     for (const paso of pasos.filter((x) => x.evento_id === e.id)) {
       const campo = CLAVE_VAULT[paso.clave];
@@ -266,7 +327,8 @@ export function resumenEspejoEventos(inf, comprobar) {
   n("notas_nuevas", "notas nuevas");
   n("a_vault", "cambios al vault");
   n("a_tabla", "cambios a la tabla");
-  const det = [...inf.altas.map((x) => `alta ${x}`), ...inf.renombradas, ...inf.notas_nuevas.map((x) => `nota ${x}`), ...inf.a_vault, ...inf.a_tabla, ...inf.avisos];
+  n("borradas", comprobar ? "notas de eventos borrados que se archivarían" : "notas de eventos borrados archivadas");
+  const det = [...inf.altas.map((x) => `alta ${x}`), ...inf.borradas.map((x) => `archivada ${x}`), ...inf.renombradas, ...inf.notas_nuevas.map((x) => `nota ${x}`), ...inf.a_vault, ...inf.a_tabla, ...inf.avisos];
   return `Eventos: ${p.join(" · ") || "sin cambios"}${det.length ? `\n  ${det.join("\n  ")}` : ""}`;
 }
 

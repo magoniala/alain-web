@@ -4,6 +4,7 @@
 // protocolo. Los mensajes salen solos como tarjeta en la Bandeja de Magia en su
 // fecha ideal; lo interno va a la nota diaria. Aquí se ve todo de un vistazo,
 // se marca lo hecho o lo que no aplica y se crean los eventos nuevos.
+// Desde el 4-12-2026, cada evento se puede editar entero (ficha del CRM incluida) y borrar.
 // Lógica: lib/eventos.ts · reglas: lib/eventos-protocolo.ts.
 
 import { useCallback, useEffect, useState } from "react";
@@ -33,7 +34,7 @@ interface Evento {
   tipo: string;
   cliente_ficha: string | null;
   frontmatter: Record<string, unknown>;
-  ficha: { id: string; nombre: string; responsable: string | null } | null;
+  ficha: { id: string; nombre: string; responsable: string | null; idioma: string | null } | null;
   espejado_en: string | null;
   pasos: Paso[];
 }
@@ -51,6 +52,13 @@ interface Datos {
   eventos: Evento[];
   postventa: Postventa[];
   ganados_sin_evento: { id: string; nombre: string }[];
+  ganados: Ganado[];
+}
+interface Ganado {
+  id: string;
+  nombre: string;
+  responsable: string | null;
+  con_evento: boolean;
 }
 
 const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
@@ -63,6 +71,9 @@ const corta = (iso: string | null) => {
 const dias = (de: string, a: string) => Math.round((Date.parse(a + "T12:00:00Z") - Date.parse(de + "T12:00:00Z")) / 86400000);
 const nombreCorto = (n: string) => n.replace(/^\d{4}-\d{2}-\d{2}\s+/, "");
 const txt = (v: unknown) => (v === null || v === undefined || v === false ? "" : String(v));
+const esSesion = (n: string) => /·\s*Sesi[oó]n/i.test(n);
+const tituloDe = (n: string) => /\s—\s(.+)$/.exec(n)?.[1]?.trim() ?? "";
+const contactoDe = (g: { nombre: string; responsable: string | null }) => `${g.nombre}${g.responsable ? ` (${g.responsable})` : ""}`;
 
 async function api(body?: Record<string, unknown>) {
   const res = await fetch("/api/admin/eventos", {
@@ -144,7 +155,7 @@ export default function EventosTab() {
         </div>
       )}
 
-      {form && datos && <FormEvento fichaInicial={form.fichaId} ganados={datos.ganados_sin_evento} onCerrar={() => setForm(null)} onCreado={() => { setForm(null); cargar(); }} />}
+      {form && datos && <FormEvento fichaInicial={form.fichaId} ganados={datos.ganados ?? []} onCerrar={() => setForm(null)} onCreado={() => { setForm(null); cargar(); }} />}
 
       {vencidos > 0 && <p className="rounded-xl bg-red-50 px-3 py-2 text-[0.85rem] text-red-800">⚠ {vencidos} {vencidos === 1 ? "paso con el límite hoy o pasado" : "pasos con el límite hoy o pasado"}.</p>}
 
@@ -152,7 +163,7 @@ export default function EventosTab() {
         <h2 className="text-[0.8rem] font-semibold uppercase tracking-wide text-gray-500">Próximos · {proximos.length}</h2>
         {!cargando && !proximos.length && <p className="text-[0.85rem] text-gray-500">No hay eventos próximos. Los del vault entran solos con la pasada horaria del espejo.</p>}
         {proximos.map((e) => (
-          <TarjetaEvento key={e.id} e={e} hoy={hoy} onCambio={cargar} />
+          <TarjetaEvento key={e.id} e={e} hoy={hoy} ganados={datos?.ganados ?? []} onCambio={cargar} />
         ))}
       </section>
 
@@ -173,7 +184,13 @@ export default function EventosTab() {
         {!!pasados.length && (
           <details className="text-[0.82rem] text-gray-600">
             <summary className="cursor-pointer">Eventos pasados en la tabla ({pasados.length})</summary>
-            <ul className="mt-1 list-disc pl-5">{pasados.map((e) => <li key={e.id}>{corta(e.fecha_evento)} · {nombreCorto(e.nombre)} · {e.estado_evento}</li>)}</ul>
+            <ul className="mt-1 list-disc pl-5">
+              {pasados.map((e) => (
+                <li key={e.id}>
+                  {corta(e.fecha_evento)} · {nombreCorto(e.nombre)} · {e.estado_evento} <BorrarEvento e={e} hoy={hoy} onHecho={cargar} pequeno />
+                </li>
+              ))}
+            </ul>
           </details>
         )}
       </section>
@@ -181,12 +198,11 @@ export default function EventosTab() {
   );
 }
 
-function TarjetaEvento({ e, hoy, onCambio }: { e: Evento; hoy: string; onCambio: () => void }) {
+function TarjetaEvento({ e, hoy, ganados, onCambio }: { e: Evento; hoy: string; ganados: Ganado[]; onCambio: () => void }) {
   const [ocupado, setOcupado] = useState("");
   const [err, setErr] = useState("");
+  const [ok, setOk] = useState("");
   const [editar, setEditar] = useState(false);
-  const [fecha, setFecha] = useState(e.fecha_evento);
-  const [estado, setEstado] = useState(e.estado_evento);
   const fm = e.frontmatter ?? {};
   const n = dias(hoy, e.fecha_evento);
 
@@ -214,22 +230,27 @@ function TarjetaEvento({ e, hoy, onCambio }: { e: Evento; hoy: string; onCambio:
             {[txt(fm.hora), txt(fm.lugar), txt(fm.show_base)].filter(Boolean).map((x) => ` · ${x}`).join("")}
           </p>
           {pagos && <p className="text-[0.78rem] text-gray-500">{pagos}</p>}
-          {!e.ficha && <p className="mt-1 text-[0.78rem] text-[#DC2626]">Sin ficha en el CRM ({e.cliente_ficha ?? "—"}): los mensajes no pueden salir como tarjeta. Revisa el nombre de la ficha en la nota del vault.</p>}
+          {!e.ficha && <p className="mt-1 text-[0.78rem] text-[#DC2626]">Sin ficha en el CRM ({e.cliente_ficha ?? "—"}): los mensajes no pueden salir como tarjeta. Pulsa «Editar» y elige la ficha.</p>}
           {!e.espejado_en && <p className="mt-1 text-[0.78rem] text-gray-500">La nota del vault se crea en la próxima pasada horaria del espejo.</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[0.75rem]">
           <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700">{e.estado_evento}</span>
           {e.tipo === "recurrente" && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-sky-800">Sesión recurrente</span>}
-          <button onClick={() => setEditar(!editar)} className="text-gray-500 underline">Cambiar fecha o estado</button>
+          <button onClick={() => { setEditar(!editar); setOk(""); }} className="text-gray-700 underline">{editar ? "Cerrar edición" : "Editar"}</button>
+          <BorrarEvento e={e} hoy={hoy} onHecho={onCambio} />
         </div>
       </header>
+      {ok && <p className="mt-2 rounded-xl bg-emerald-50 px-3 py-2 text-[0.82rem] text-emerald-900">{ok}</p>}
       {editar && (
-        <div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl bg-gray-50 p-3 text-[0.82rem]">
-          <label>Fecha<input type="date" value={fecha} onChange={(x) => setFecha(x.target.value)} className="mt-0.5 block border border-gray-300 px-2 py-1" /></label>
-          <label>Estado<input value={estado} onChange={(x) => setEstado(x.target.value)} placeholder="confirmado / cancelado / aplazado" className="mt-0.5 block border border-gray-300 px-2 py-1" /></label>
-          <button disabled={!!ocupado} onClick={() => hacer("editar", { accion: "editar", id: e.id, fecha_evento: fecha, estado_evento: estado })} className="bg-[#1a1a1a] px-3 py-1.5 text-white disabled:opacity-40">{ocupado === "editar" ? "Guardando…" : "Guardar"}</button>
-          <span className="text-gray-500">Las fechas de los pasos pendientes se recalculan solas. «cancelado» o «aplazado» cierra sus tarjetas.</span>
-        </div>
+        <EditarEvento
+          e={e}
+          ganados={ganados}
+          onGuardado={(msg) => {
+            setEditar(false);
+            setOk(msg);
+            onCambio();
+          }}
+        />
       )}
       <ul className="mt-3 divide-y divide-gray-100">
         {e.pasos.map((p) => {
@@ -270,16 +291,165 @@ function TarjetaEvento({ e, hoy, onCambio }: { e: Evento; hoy: string; onCambio:
   );
 }
 
-function FormEvento({ fichaInicial, ganados, onCerrar, onCreado }: { fichaInicial: string; ganados: { id: string; nombre: string }[]; onCerrar: () => void; onCreado: () => void }) {
+function EditarEvento({ e, ganados, onGuardado }: { e: Evento; ganados: Ganado[]; onGuardado: (msg: string) => void }) {
+  const fm = e.frontmatter ?? {};
+  const pCartel = e.pasos.find((p) => p.clave === "cartel");
+  const [fichaId, setFichaId] = useState(e.ficha?.id ?? "");
+  const [d, setD] = useState({
+    fecha_evento: e.fecha_evento,
+    estado_evento: e.estado_evento,
+    titulo: tituloDe(e.nombre),
+    cliente: txt(fm.cliente),
+    hora: txt(fm.hora),
+    lugar: txt(fm.lugar),
+    show_base: txt(fm.show_base),
+    via_pago: txt(fm.via_pago),
+    importe_total: txt(fm.importe_total),
+    importe_neto: txt(fm.importe_neto),
+    formato: ["sitio", "itinerante"].includes(txt(fm.formato)) ? txt(fm.formato) : "",
+    idioma: ["es", "eu"].includes(txt(fm.idioma)) ? txt(fm.idioma) : "",
+  });
+  const [cartel, setCartel] = useState(pCartel ? pCartel.estado !== "no_aplica" : txt(fm.cartel_enviado) !== "-");
+  const [recurrente, setRecurrente] = useState(e.tipo === "recurrente" || esSesion(e.nombre));
+  const [rehacer, setRehacer] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [err, setErr] = useState("");
+  const campo = (k: keyof typeof d) => (x: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setD({ ...d, [k]: x.target.value });
+  const opciones = [...ganados];
+  if (e.ficha && !opciones.some((g) => g.id === e.ficha!.id)) opciones.unshift({ id: e.ficha.id, nombre: e.ficha.nombre, responsable: e.ficha.responsable, con_evento: true });
+  const estados = ["confirmado", "cancelado", "aplazado", "realizado"];
+  const abiertas = e.pasos.filter((p) => p.estado === "pendiente" && (p.tarea_estado === "revisar" || p.tarea_estado === "error")).length;
+
+  function elegirFicha(id: string) {
+    setFichaId(id);
+    const nueva = opciones.find((g) => g.id === id);
+    const vieja = opciones.find((g) => g.id === fichaId);
+    // El contacto se rehace si estaba vacío o era el de la ficha anterior.
+    if (nueva && (!d.cliente.trim() || (vieja && d.cliente.startsWith(vieja.nombre)) || d.cliente.startsWith(e.cliente_ficha ?? "\u0000"))) setD({ ...d, cliente: contactoDe(nueva) });
+  }
+
+  async function guardar() {
+    setOcupado(true);
+    setErr("");
+    try {
+      const r = await api({ accion: "editar", id: e.id, ficha_id: fichaId || null, ...d, cartel, recurrente, rehacer_tarjetas: rehacer });
+      const t = (r.tarjetas ?? []) as string[];
+      onGuardado(`Guardado${r.nombre && r.nombre !== e.nombre ? ` (nota renombrada a «${nombreCorto(r.nombre)}»)` : ""}. ${t.length ? `Tarjetas nuevas en la Bandeja de Magia: ${t.join(" · ")}.` : "No toca ninguna tarjeta nueva hoy."}`);
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const input = "mt-0.5 block w-full border border-gray-300 px-2 py-1.5 text-[0.88rem]";
+  return (
+    <div className="mt-3 rounded-xl bg-gray-50 p-4 text-[0.8rem] text-gray-600">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="sm:col-span-2">
+          Ficha del CRM (clientes en 7 Ganado)
+          <select value={fichaId} onChange={(x) => elegirFicha(x.target.value)} className={input}>
+            <option value="">— Sin ficha (los mensajes no salen como tarjeta) —</option>
+            {opciones.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.nombre}
+                {g.id !== e.ficha?.id && g.con_evento ? " · ya tiene otro evento" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>Fecha<input type="date" value={d.fecha_evento} onChange={campo("fecha_evento")} className={input} /></label>
+        <label>
+          Estado
+          <select value={d.estado_evento} onChange={campo("estado_evento")} className={input}>
+            {(estados.includes(d.estado_evento) ? estados : [d.estado_evento, ...estados]).map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+        </label>
+        <label>Hora<input value={d.hora} onChange={campo("hora")} placeholder="13:00-14:00" className={input} /></label>
+        <label>Lugar<input value={d.lugar} onChange={campo("lugar")} className={input} /></label>
+        <label>Show<input value={d.show_base} onChange={campo("show_base")} className={input} /></label>
+        <label>Título (nombre de la nota)<input value={d.titulo} onChange={campo("titulo")} disabled={recurrente} placeholder={recurrente ? "Las sesiones recurrentes van con « · Sesión»" : "Magia de Navidad"} className={`${input} disabled:bg-gray-100`} /></label>
+        <label>Contacto (como sale en «cliente»)<input value={d.cliente} onChange={campo("cliente")} className={input} /></label>
+        <label>Cómo se cobra<input value={d.via_pago} onChange={campo("via_pago")} className={input} /></label>
+        <label>Total con IVA (€)<input value={d.importe_total} onChange={campo("importe_total")} className={input} /></label>
+        <label>A transferir (€)<input value={d.importe_neto} onChange={campo("importe_neto")} className={input} /></label>
+        <label>
+          Formato (para los mensajes 1 y 4)
+          <select value={d.formato} onChange={campo("formato")} className={input}>
+            <option value="">Automático (según el show y el lugar)</option>
+            <option value="sitio">Un solo sitio</option>
+            <option value="itinerante">Varios locales / itinerante</option>
+          </select>
+        </label>
+        <label>
+          Idioma de los mensajes
+          <select value={d.idioma} onChange={campo("idioma")} className={input}>
+            <option value="">El de la ficha{e.ficha ? ` (${e.ficha.idioma === "es" ? "castellano" : e.ficha.idioma === "eu" ? "euskera" : "sin idioma: euskera"})` : ""}</option>
+            <option value="es">Castellano</option>
+            <option value="eu">Euskera</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={cartel} onChange={(x) => setCartel(x.target.checked)} /> Lleva cartel y texto promocional</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={recurrente} onChange={(x) => setRecurrente(x.target.checked)} /> Sesión recurrente (solo guion y maleta)</label>
+        {abiertas > 0 && (
+          <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" checked={rehacer} onChange={(x) => setRehacer(x.target.checked)} /> Rehacer las {abiertas} tarjetas abiertas en la Bandeja con estos datos (si no, se quedan como están)</label>
+        )}
+      </div>
+      <p className="mt-2 text-gray-500">Al guardar se recalculan los pasos no hechos y, si tiene ficha, salen ya las tarjetas de mensaje que tocan. Cambiar «recurrente», el título o la ficha cambia el nombre de la nota: el espejo la renombra en la próxima pasada.</p>
+      {err && <p className="mt-2 text-[0.82rem] text-[#DC2626]">{err}</p>}
+      <div className="mt-3 flex gap-2">
+        <button onClick={guardar} disabled={ocupado || !d.fecha_evento} className="bg-[#1a1a1a] px-4 py-2 text-[0.85rem] font-medium text-white disabled:opacity-40">{ocupado ? "Guardando…" : "Guardar cambios"}</button>
+      </div>
+    </div>
+  );
+}
+
+function BorrarEvento({ e, hoy, onHecho, pequeno = false }: { e: Evento; hoy: string; onHecho: () => void; pequeno?: boolean }) {
+  const [confirmar, setConfirmar] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [err, setErr] = useState("");
+  async function borrar() {
+    setOcupado(true);
+    setErr("");
+    try {
+      await api({ accion: "borrar", id: e.id });
+      setConfirmar(false);
+      onHecho();
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setOcupado(false);
+    }
+  }
+  if (!confirmar) return <button onClick={() => setConfirmar(true)} className={`text-[#DC2626] underline ${pequeno ? "text-[0.75rem]" : ""}`}>Borrar</button>;
+  const abiertas = e.pasos.filter((p) => p.estado === "pendiente" && p.tarea_id).length;
+  return (
+    <span className="mt-1 block basis-full rounded-xl bg-red-50 p-3 text-[0.8rem] text-red-900">
+      ¿Borrar «{nombreCorto(e.nombre)}»? Se borran el evento, sus {e.pasos.length} pasos{abiertas ? ` y ${abiertas === 1 ? "su tarjeta abierta" : `sus ${abiertas} tarjetas abiertas`} en la Bandeja` : ""}; lo ya enviado se queda. Su nota del vault pasa a «04 - ARCHIVO/📅 Eventos borrados» en la próxima pasada del espejo.{e.fecha_evento < hoy ? " Ya pasó: si aún no le ha tocado el post-evento (D+1 o D+30), ya no saldrá." : ""} No se puede deshacer.
+      <span className="mt-2 flex gap-2">
+        <button onClick={borrar} disabled={ocupado} className="bg-[#DC2626] px-3 py-1 text-white disabled:opacity-40">{ocupado ? "Borrando…" : "Sí, borrar"}</button>
+        <button onClick={() => setConfirmar(false)} disabled={ocupado} className="px-3 py-1 text-gray-700 ring-1 ring-gray-300">No</button>
+      </span>
+      {err && <span className="mt-1 block text-[#DC2626]">{err}</span>}
+    </span>
+  );
+}
+
+function FormEvento({ fichaInicial, ganados, onCerrar, onCreado }: { fichaInicial: string; ganados: Ganado[]; onCerrar: () => void; onCreado: () => void }) {
   const [fichaId, setFichaId] = useState(fichaInicial);
   const [otro, setOtro] = useState("");
-  const [d, setD] = useState({ fecha_evento: "", hora: "", lugar: "", show_base: "", titulo: "", via_pago: "", importe_total: "", importe_neto: "", cliente: "" });
-  const [cartel, setCartel] = useState(true);
+  // _t: campos que Alain ha escrito a mano; la IA del «Rellenar con el Registro» no los pisa (4-12-2026).
+  const [d, setD] = useState({ fecha_evento: "", hora: "", lugar: "", show_base: "", titulo: "", via_pago: "", importe_total: "", importe_neto: "", cliente: "", _t: [] as string[] });
+  const [cartelEst, setCartelEst] = useState({ valor: true, tocado: false });
+  const cartel = cartelEst.valor;
   const [recurrente, setRecurrente] = useState(false);
   const [ocupado, setOcupado] = useState("");
   const [err, setErr] = useState("");
   const [aviso, setAviso] = useState("");
-  const campo = (k: keyof typeof d) => (x: React.ChangeEvent<HTMLInputElement>) => setD({ ...d, [k]: x.target.value });
+  const campo = (k: Exclude<keyof typeof d, "_t">) => (x: React.ChangeEvent<HTMLInputElement>) => {
+    const valor = x.target.value;
+    setD((v) => ({ ...v, [k]: valor, _t: v._t.includes(k) ? v._t : [...v._t, k] }));
+  };
 
   const sugerir = useCallback(async (id: string) => {
     if (!id) return;
@@ -288,19 +458,13 @@ function FormEvento({ fichaInicial, ganados, onCerrar, onCreado }: { fichaInicia
     try {
       const r = await api({ accion: "sugerir", ficha_id: id });
       const s = r.datos as Record<string, unknown>;
-      setD((v) => ({
-        fecha_evento: txt(s.fecha_evento) || v.fecha_evento,
-        hora: txt(s.hora) || v.hora,
-        lugar: txt(s.lugar) || v.lugar,
-        show_base: txt(s.show_base) || v.show_base,
-        titulo: txt(s.titulo) || v.titulo,
-        via_pago: txt(s.via_pago) || v.via_pago,
-        importe_total: txt(s.importe_total) || v.importe_total,
-        importe_neto: txt(s.importe_neto) || v.importe_neto,
-        cliente: v.cliente,
-      }));
-      if (s.cartel === false) setCartel(false);
-      if (s.recurrente === true) setRecurrente(true);
+      setD((v) => {
+        const n = { ...v };
+        for (const k of ["fecha_evento", "hora", "lugar", "show_base", "titulo", "via_pago", "importe_total", "importe_neto"] as const) if (!v._t.includes(k) && txt(s[k])) n[k] = txt(s[k]);
+        return n;
+      });
+      if (s.cartel === false) setCartelEst((c) => (c.tocado ? c : { ...c, valor: false }));
+      // «Sesión recurrente» no la rellena nunca la IA: era la causa de que Lekim saliera como sesión (4-12-2026).
       setAviso("Rellenado con el Registro de la ficha: revísalo antes de guardar.");
     } catch (x) {
       setErr((x as Error).message);
@@ -317,7 +481,9 @@ function FormEvento({ fichaInicial, ganados, onCerrar, onCreado }: { fichaInicia
     setOcupado("crear");
     setErr("");
     try {
-      await api({ accion: "crear", ficha_id: fichaId || null, cliente_ficha: fichaId ? undefined : otro, ...d, cartel, recurrente });
+      const { _t, ...datos } = d;
+      void _t;
+      await api({ accion: "crear", ficha_id: fichaId || null, cliente_ficha: fichaId ? undefined : otro, ...datos, cartel, recurrente });
       onCreado();
     } catch (x) {
       setErr((x as Error).message);
@@ -341,7 +507,7 @@ function FormEvento({ fichaInicial, ganados, onCerrar, onCreado }: { fichaInicia
             <select value={fichaId} onChange={(x) => setFichaId(x.target.value)} className="border border-gray-300 px-2 py-1.5 text-[0.88rem]">
               <option value="">— Otra / sin ficha —</option>
               {fichaInicial && !ganados.some((g) => g.id === fichaInicial) && <option value={fichaInicial}>(ficha elegida)</option>}
-              {ganados.map((g) => <option key={g.id} value={g.id}>{g.nombre}</option>)}
+              {ganados.map((g) => <option key={g.id} value={g.id}>{g.nombre}{g.con_evento ? " · ya tiene evento" : ""}</option>)}
             </select>
             {!fichaId && <input value={otro} onChange={(x) => setOtro(x.target.value)} placeholder="Nombre exacto de la ficha" className="flex-1 border border-gray-300 px-2 py-1.5 text-[0.88rem]" />}
             {fichaId && <button onClick={() => sugerir(fichaId)} disabled={!!ocupado} className="px-3 py-1.5 text-[0.82rem] text-[#0F2240] ring-1 ring-[#0F2240]/40 disabled:opacity-40">{ocupado === "sugerir" ? "Leyendo el Registro…" : "✨ Rellenar con el Registro"}</button>}
@@ -356,9 +522,10 @@ function FormEvento({ fichaInicial, ganados, onCerrar, onCreado }: { fichaInicia
         <label className="sm:col-span-2">Cómo se cobra<input value={d.via_pago} onChange={campo("via_pago")} placeholder="reserva 20 % + 80 % a 20 días · o · contrato, a 60 días desde la factura" className={input} /></label>
         <label>Total con IVA (€)<input value={d.importe_total} onChange={campo("importe_total")} className={input} /></label>
         <label>A transferir (€)<input value={d.importe_neto} onChange={campo("importe_neto")} className={input} /></label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={cartel} onChange={(x) => setCartel(x.target.checked)} /> Lleva cartel y texto promocional</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={cartel} onChange={(x) => setCartelEst({ valor: x.target.checked, tocado: true })} /> Lleva cartel y texto promocional</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={recurrente} onChange={(x) => setRecurrente(x.target.checked)} /> Sesión recurrente (solo guion y maleta)</label>
       </div>
+      {recurrente && <p className="mt-2 text-[0.8rem] text-sky-800">Marcado como sesión recurrente: la nota se llamará «… · Sesión» y solo tendrá guion y maleta (sin Mensaje 1, cartel, 7 días ni víspera).</p>}
       {aviso && <p className="mt-2 text-[0.8rem] text-amber-800">{aviso}</p>}
       {err && <p className="mt-2 text-[0.82rem] text-[#DC2626]">{err}</p>}
       <div className="mt-4 flex gap-2">

@@ -11,7 +11,13 @@
 //   4. avisosLimite      → el día límite, a partir de las 9:00: la tarjeta sube a
 //                          «Ahora» y llega un aviso al móvil; también de lo interno
 //                          sin marcar (red de seguridad, decisión de Alain).
-//   5. tarjetasGanados   → ficha en 7 Ganado sin evento → tarjeta «Crear evento».
+//   5. tarjetasGanados   → ficha en 7 Ganado sin evento (los cancelados no cuentan) → tarjeta «Crear evento».
+//
+// Desde el panel (4-12-2026): editarEvento cambia ficha, datos, tipo y nombre (los campos
+// editados van en frontmatter._panel y el espejo los copia a la nota; un nombre nuevo va
+// con frontmatter._nombre_anterior y el espejo renombra la nota) y saca ya las tarjetas
+// que tocan; borrarEvento borra el evento, sus pasos y sus tarjetas abiertas y deja una
+// lápida en eventos_borrados para que el espejo saque la nota de 📅 EVENTOS.
 //
 // El vault es espejo (scripts/crm/espejo-eventos.mjs). post-evento.mjs no cambia.
 
@@ -30,6 +36,7 @@ import {
   fechaLarga,
   horaMadrid,
   hoyMadrid,
+  idiomaMensajes,
   pasosDelEvento,
   sumar,
   type ClavePaso,
@@ -210,8 +217,10 @@ async function aEuskera(texto: string): Promise<string | null> {
   }
 }
 
-export async function crearTarjetas(sb: SupabaseClient, hoy: string) {
-  const { eventos, pasos } = await eventosYPasos(sb, hoy);
+export async function crearTarjetas(sb: SupabaseClient, hoy: string, op: { eventoId?: string; push?: boolean } = {}) {
+  const todo = await eventosYPasos(sb, hoy);
+  const eventos = op.eventoId ? todo.eventos.filter((e) => e.id === op.eventoId) : todo.eventos;
+  const pasos = op.eventoId ? todo.pasos.filter((p) => p.evento_id === op.eventoId) : todo.pasos;
   const creadas: string[] = [];
   const sinFicha: string[] = [];
   for (const p of pasos) {
@@ -236,7 +245,7 @@ export async function crearTarjetas(sb: SupabaseClient, hoy: string) {
     const tel = telWa(f.responsable_tel || f.telefono);
     const email = f.responsable_email || f.email;
     const canal = tel ? "whatsapp" : email ? "mail" : "whatsapp";
-    const idioma = f.idioma === "es" ? "es" : "eu";
+    const idioma = idiomaMensajes(ev.frontmatter?.idioma, f.idioma);
     let texto = b.texto;
     const notas = [`Protocolo de eventos · ${corto}, ${fechaLarga(ev.fecha_evento)}. ${p.titulo}. Ideal ${fechaCorta(p.fecha_ideal)} · límite ${fechaCorta(p.fecha_limite)}.`, b.nota];
     if (idioma === "eu") {
@@ -275,7 +284,7 @@ export async function crearTarjetas(sb: SupabaseClient, hoy: string) {
     await sb.from("eventos_pasos").update({ tarea_id: t.id, aplazado_hasta: null, ...(limite ? { aviso_limite_en: ahora() } : {}) }).eq("id", p.id);
     creadas.push(`${limite ? "⚠ " : ""}${corto}: ${p.titulo.split(" · ")[1] ?? p.titulo}`);
   }
-  if (creadas.length) {
+  if (creadas.length && op.push !== false) {
     await enviarPush({
       title: creadas.length === 1 ? `📅 ${creadas[0].split(":")[0]}: mensaje del protocolo` : `📅 Eventos: ${creadas.length} mensajes del protocolo`,
       body: creadas.join(" · "),
@@ -283,7 +292,7 @@ export async function crearTarjetas(sb: SupabaseClient, hoy: string) {
       tag: "eventos-mensajes",
     }).catch(() => null);
   }
-  if (sinFicha.length) await enviarPush({ title: "📅 Eventos: toca un mensaje sin ficha en el CRM", body: sinFicha.join(" · "), url: URL_PANEL, tag: "eventos-sin-ficha" }).catch(() => null);
+  if (sinFicha.length && op.push !== false) await enviarPush({ title: "📅 Eventos: toca un mensaje sin ficha en el CRM", body: sinFicha.join(" · "), url: URL_PANEL, tag: "eventos-sin-ficha" }).catch(() => null);
   return { creadas, sin_ficha: sinFicha };
 }
 
@@ -318,8 +327,9 @@ export async function tarjetasGanados(sb: SupabaseClient, hoy: string) {
   if (!count) return { creadas: 0 };
   const { data: fichas } = await sb.from("crm_fichas").select("id, nombre, estado, actualizado_en").eq("carril", "magia").eq("estado", "7 Ganado").gte("actualizado_en", DESDE_GANADOS);
   if (!fichas?.length) return { creadas: 0 };
-  const { data: evs } = await sb.from("eventos").select("ficha_id, cliente_ficha").gte("fecha_evento", sumar(hoy, -30));
-  const conEvento = new Set((evs ?? []).flatMap((e) => [e.ficha_id, enlaceFicha(e.cliente_ficha)]).filter(Boolean) as string[]);
+  const { data: evs } = await sb.from("eventos").select("ficha_id, cliente_ficha, estado_evento").gte("fecha_evento", sumar(hoy, -30));
+  // Un evento cancelado o aplazado no cuenta como «evento de esa ficha» (4-12-2026).
+  const conEvento = new Set((evs ?? []).filter((e) => !cancelado(e.estado_evento)).flatMap((e) => [e.ficha_id, enlaceFicha(e.cliente_ficha)]).filter(Boolean) as string[]);
   const { data: yaOfrecidas } = await sb.from("crm_tareas").select("ficha_id").eq("tipo", "crear_evento").in("ficha_id", fichas.map((f) => f.id));
   const ofrecidas = new Set((yaOfrecidas ?? []).map((t) => t.ficha_id as string));
   let creadas = 0;
@@ -370,11 +380,13 @@ export async function listarEventos() {
     fichaIds.length ? sb.from("crm_fichas").select(CAMPOS_FICHA).in("id", fichaIds) : Promise.resolve({ data: [] }),
     tareaIds.length ? sb.from("crm_tareas").select("id, estado").in("id", tareaIds) : Promise.resolve({ data: [] }),
     sb.from("eventos_postventa").select("*").gte("fecha_evento", sumar(hoy, -60)).order("fecha_evento", { ascending: false }),
-    sb.from("crm_fichas").select("id, nombre, actualizado_en").eq("carril", "magia").eq("estado", "7 Ganado").order("nombre"),
+    sb.from("crm_fichas").select("id, nombre, responsable, actualizado_en").eq("carril", "magia").eq("estado", "7 Ganado").order("nombre"),
   ]);
   const fichaPorId = new Map(((fichas.data ?? []) as Ficha[]).map((f) => [f.id, f]));
   const tareaPorId = new Map(((tareas.data ?? []) as { id: string; estado: string }[]).map((t) => [t.id, t.estado]));
-  const conEvento = new Set(eventos.filter((e) => e.fecha_evento >= sumar(hoy, -30)).map((e) => e.ficha_id));
+  // Los cancelados o aplazados no cuentan como evento de la ficha (4-12-2026).
+  const conEvento = new Set(eventos.filter((e) => e.fecha_evento >= sumar(hoy, -30) && !cancelado(e.estado_evento)).map((e) => e.ficha_id));
+  const listaGanados = (ganados.data ?? []) as { id: string; nombre: string; responsable: string | null }[];
   return {
     hoy,
     eventos: eventos.map((e) => ({
@@ -386,7 +398,9 @@ export async function listarEventos() {
         .map((p) => ({ ...p, tarea_estado: p.tarea_id ? tareaPorId.get(p.tarea_id) ?? null : null })),
     })),
     postventa: postventa.data ?? [],
-    ganados_sin_evento: ((ganados.data ?? []) as { id: string; nombre: string }[]).filter((f) => !conEvento.has(f.id)),
+    ganados_sin_evento: listaGanados.filter((f) => !conEvento.has(f.id)).map(({ id, nombre }) => ({ id, nombre })),
+    // Para el selector de ficha (crear y editar): todas las fichas en 7 Ganado, tengan evento o no.
+    ganados: listaGanados.map((f) => ({ ...f, con_evento: conEvento.has(f.id) })),
   };
 }
 
@@ -404,18 +418,184 @@ export async function marcarPaso(id: string, estado: EstadoPaso) {
   return { ok: true };
 }
 
-export async function editarEvento(id: string, cambios: { fecha_evento?: string; estado_evento?: string }) {
+/** Campos del frontmatter que se cambian en el panel. Van en `_panel` y el espejo los copia a la nota del vault. */
+export const CAMPOS_PANEL = ["cliente_ficha", "cliente", "hora", "lugar", "show_base", "via_pago", "importe_total", "importe_neto", "cartel_enviado", "formato", "idioma"];
+
+export interface CambiosEvento {
+  fecha_evento?: string;
+  estado_evento?: string;
+  /** undefined = no se toca · "" o null = quitar la ficha. */
+  ficha_id?: string | null;
+  titulo?: string;
+  cliente?: string;
+  hora?: string;
+  lugar?: string;
+  show_base?: string;
+  via_pago?: string;
+  importe_total?: string;
+  importe_neto?: string;
+  cartel?: boolean;
+  recurrente?: boolean;
+  /** "" = automático · sitio · itinerante */
+  formato?: string;
+  /** "" = el de la ficha · es · eu */
+  idioma?: string;
+  /** Cierra las tarjetas abiertas de este evento y las vuelve a crear con los datos nuevos. */
+  rehacer_tarjetas?: boolean;
+}
+
+const limpioNombre = (s: string) => s.replace(/[\/\\:*?"<>|]/g, "-").replace(/\s+/g, " ").trim();
+/** "1.191,85 €" · "1191,85" · "1191.85" → 1191.85. Vacío → "". Lo que no se entienda se guarda tal cual. */
+const aNumero = (v?: string): number | string => {
+  const t = String(v ?? "").trim();
+  if (!t) return "";
+  const s = t.replace(/[^\d,.-]/g, "");
+  const n = Number(s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s);
+  return Number.isFinite(n) && s ? n : t;
+};
+/** «AAAA-MM-DD Cliente — Título» → «Título» (vacío si el nombre no lleva « — »). */
+export const tituloDe = (nombre: string) => /\s—\s(.+)$/.exec(nombre)?.[1]?.trim() ?? "";
+/** Nombre de la nota del vault. Las sesiones recurrentes llevan « · Sesión» (así las reconoce post-evento.mjs). */
+const nombreEvento = (fecha: string, cliente: string, titulo: string, recurrente: boolean) =>
+  limpioNombre(recurrente ? `${fecha} ${cliente} · Sesión` : `${fecha} ${cliente} — ${titulo || "Show de magia"}`);
+
+/**
+ * Edita un evento desde su tarjeta (4-12-2026): ficha del CRM, fecha, estado, datos, cartel,
+ * recurrente, formato e idioma de los mensajes. Recalcula los pasos no hechos y, si tiene
+ * ficha, saca ya las tarjetas de mensaje que tocan (sin esperar al cron).
+ */
+export async function editarEvento(id: string, c: CambiosEvento) {
   const sb = supabaseCharlas();
-  const fila: Record<string, unknown> = { actualizado_en: ahora() };
-  if (cambios.fecha_evento) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(cambios.fecha_evento)) throw new Error("La fecha no es válida.");
-    fila.fecha_evento = cambios.fecha_evento;
+  const hoy = hoyMadrid();
+  const { data: ev, error: e0 } = await sb.from("eventos").select("*").eq("id", id).maybeSingle();
+  if (e0) throw new Error(e0.message);
+  if (!ev) throw new Error("No encuentro el evento.");
+  const e = ev as Evento;
+  const fm: Record<string, unknown> = { ...(e.frontmatter ?? {}) };
+  const panel = new Set<string>(Array.isArray(fm._panel) ? (fm._panel as string[]) : []);
+  const fila: Record<string, unknown> = {};
+  const poner = (k: string, v: unknown) => {
+    if (String(fm[k] ?? "") === String(v ?? "")) return;
+    fm[k] = v;
+    panel.add(k);
+  };
+
+  if (c.fecha_evento !== undefined && c.fecha_evento !== e.fecha_evento) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.fecha_evento)) throw new Error("La fecha no es válida.");
+    fila.fecha_evento = c.fecha_evento;
   }
-  if (cambios.estado_evento) fila.estado_evento = cambios.estado_evento.trim();
+  const estado = c.estado_evento?.trim();
+  if (estado && estado !== e.estado_evento) fila.estado_evento = estado;
+
+  // Ficha del CRM.
+  let cliente = (e.cliente_ficha ?? enlaceFicha(fm.cliente_ficha)).trim();
+  let fichaCambia = false;
+  if (c.ficha_id !== undefined && (c.ficha_id || null) !== e.ficha_id) {
+    fichaCambia = true;
+    if (c.ficha_id) {
+      const { data: f } = await sb.from("crm_fichas").select("id, nombre").eq("id", c.ficha_id).maybeSingle();
+      if (!f) throw new Error("No encuentro esa ficha del CRM.");
+      fila.ficha_id = f.id;
+      fila.cliente_ficha = f.nombre;
+      cliente = f.nombre;
+      poner("cliente_ficha", `[[${f.nombre}]]`);
+    } else fila.ficha_id = null;
+  }
+
+  for (const k of ["cliente", "hora", "lugar", "show_base", "via_pago"] as const) if (c[k] !== undefined) poner(k, String(c[k]).trim());
+  // Importes: solo si el texto cambió (así no se reescribe "1191.85" que ya estaba bien).
+  for (const k of ["importe_total", "importe_neto"] as const) if (c[k] !== undefined && String(c[k]).trim() !== String(fm[k] ?? "").trim()) poner(k, aNumero(c[k]));
+  if (c.formato !== undefined) poner("formato", ["sitio", "itinerante"].includes(c.formato) ? c.formato : "");
+  if (c.idioma !== undefined) poner("idioma", ["es", "eu"].includes(c.idioma) ? c.idioma : "");
+
+  // Cartel: manda el paso si existe; si no (recurrente o pasos sin crear), el campo del vault.
+  const { data: misPasos } = await sb.from("eventos_pasos").select("*").eq("evento_id", id);
+  const pasosEv = (misPasos ?? []) as Paso[];
+  const pCartel = pasosEv.find((p) => p.clave === "cartel");
+  let cartelPaso: EstadoPaso | null = null;
+  if (c.cartel !== undefined) {
+    const lleva = pCartel ? pCartel.estado !== "no_aplica" : estadoDeValor(fm.cartel_enviado).estado !== "no_aplica";
+    // Un cartel ya enviado no se toca.
+    if (c.cartel === false && lleva && pCartel?.estado !== "hecho") {
+      poner("cartel_enviado", "-");
+      if (pCartel?.estado === "pendiente") cartelPaso = "no_aplica";
+    } else if (c.cartel === true && !lleva) {
+      poner("cartel_enviado", "");
+      if (pCartel) cartelPaso = "pendiente";
+    }
+  }
+
+  // Tipo y nombre. El nombre es el de la nota del vault: post-evento.mjs reconoce las sesiones
+  // recurrentes por « · Sesión», así que tipo y nombre van siempre juntos.
+  const eraRec = e.tipo === "recurrente" || esRecurrente(e.nombre);
+  const rec = c.recurrente ?? eraRec;
+  if (rec !== eraRec || (e.tipo === "recurrente") !== rec) fila.tipo = rec ? "recurrente" : "show";
+  const tituloActual = tituloDe(e.nombre);
+  const titulo = (c.titulo ?? tituloActual).trim() || String(fm.show_base ?? "").trim();
+  const clienteCambia = fichaCambia && !!fila.cliente_ficha && !e.nombre.includes(cliente);
+  const renombrar = rec !== eraRec || (!rec && c.titulo !== undefined && !!c.titulo.trim() && c.titulo.trim() !== tituloActual) || clienteCambia;
+  if (renombrar) {
+    if (e.fecha_evento < hoy) throw new Error("El evento ya pasó: no le cambio el nombre (el post-evento lo tiene apuntado por su nombre). Cambia solo los datos.");
+    const nombre = nombreEvento(String(fila.fecha_evento ?? e.fecha_evento), cliente, titulo, rec);
+    if (nombre !== e.nombre) {
+      const { data: otro } = await sb.from("eventos").select("id").eq("nombre", nombre).neq("id", id).maybeSingle();
+      if (otro) throw new Error(`Ya hay otro evento con el nombre «${nombre}». Bórralo o cambia el título.`);
+      fila.nombre = nombre;
+      // La nota del vault ya existe: el espejo la renombra (si no existe, la crea con el nombre nuevo).
+      if (fm._nombre_anterior === nombre) delete fm._nombre_anterior;
+      else if (e.espejado_en && !fm._nombre_anterior) fm._nombre_anterior = e.nombre;
+    }
+  }
+
+  fm._panel = [...panel].filter((k) => CAMPOS_PANEL.includes(k));
+  if (!(fm._panel as string[]).length) delete fm._panel;
+  fila.frontmatter = fm;
+  fila.actualizado_en = ahora();
   const { error } = await sb.from("eventos").update(fila).eq("id", id);
   if (error) throw new Error(error.message);
-  await asegurarPasos(sb, hoyMadrid());
-  return { ok: true };
+
+  if (cartelPaso && pCartel) {
+    await sb.from("eventos_pasos").update({ estado: cartelPaso, hecho_en: null, hecho_por: cartelPaso === "pendiente" ? null : "panel", aviso_limite_en: null, actualizado_en: ahora() }).eq("id", pCartel.id);
+    if (cartelPaso === "no_aplica") await cerrarTarea(sb, pCartel.tarea_id, "descartada", "El evento no lleva cartel (Eventos → Editar)");
+  }
+  // Tarjetas abiertas que ya no valen: la ficha ha cambiado, o Alain pide rehacerlas con los datos nuevos.
+  if (fichaCambia || c.rehacer_tarjetas) {
+    for (const p of pasosEv.filter((x) => x.estado === "pendiente" && x.tarea_id)) {
+      await cerrarTarea(sb, p.tarea_id, "descartada", fichaCambia ? "Ha cambiado la ficha del evento" : "Rehecha con los datos nuevos del evento");
+      await sb.from("eventos_pasos").update({ tarea_id: null }).eq("id", p.id);
+    }
+  }
+  // Al enlazar una ficha, fuera los avisos de «sin ficha» (si no, el aviso del día límite no saldría).
+  if (fichaCambia && fila.ficha_id) await sb.from("eventos_pasos").update({ aviso_limite_en: null, nota: null }).eq("evento_id", id).eq("estado", "pendiente").like("nota", "Sin ficha%");
+
+  await asegurarPasos(sb, hoy);
+  const fichaFinal = fila.ficha_id !== undefined ? fila.ficha_id : e.ficha_id;
+  const estadoFinal = String(fila.estado_evento ?? e.estado_evento);
+  const tarjetas = fichaFinal && !cancelado(estadoFinal) ? (await crearTarjetas(sb, hoy, { eventoId: id, push: false })).creadas : [];
+  return { ok: true, nombre: String(fila.nombre ?? e.nombre), tarjetas };
+}
+
+/**
+ * Borra un evento (4-12-2026): sus pasos (en cascada) y sus tarjetas abiertas en la Bandeja.
+ * Lo ya enviado se queda en el historial. Deja una lápida en eventos_borrados para que el
+ * espejo saque su nota de 📅 EVENTOS (a 04 - ARCHIVO) y no la vuelva a dar de alta.
+ */
+export async function borrarEvento(id: string) {
+  const sb = supabaseCharlas();
+  const { data: ev } = await sb.from("eventos").select("id, nombre").eq("id", id).maybeSingle();
+  if (!ev) throw new Error("No encuentro el evento (¿ya estaba borrado?).");
+  const { error: eL } = await sb.from("eventos_borrados").upsert({ nombre: ev.nombre, evento_id: ev.id, borrado_en: ahora(), nota_movida_en: null }, { onConflict: "nombre" });
+  if (eL) throw new Error(`Todavía no se puede borrar: falta la tabla eventos_borrados (pega sql/eventos_borrados.sql en Supabase → SQL Editor). Detalle: ${eL.message}`);
+  const { data: ps } = await sb.from("eventos_pasos").select("id, tarea_id").eq("evento_id", id);
+  const tareas = (ps ?? []).map((p) => p.tarea_id as string | null).filter(Boolean) as string[];
+  let tarjetas = 0;
+  if (tareas.length) {
+    const { data: borradas } = await sb.from("crm_tareas").delete().in("id", tareas).in("estado", ["revisar", "pendiente", "error"]).select("id");
+    tarjetas = borradas?.length ?? 0;
+  }
+  const { error } = await sb.from("eventos").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  return { ok: true, nombre: ev.nombre as string, pasos: ps?.length ?? 0, tarjetas };
 }
 
 export interface DatosNuevoEvento {
@@ -445,15 +625,10 @@ export async function crearEvento(d: DatosNuevoEvento) {
   const cliente = (ficha?.nombre ?? d.cliente_ficha ?? "").trim();
   if (!cliente) throw new Error("Falta el cliente.");
   const titulo = (d.titulo || d.show_base || "Show de magia").trim();
-  const limpio = (s: string) => s.replace(/[\/\\:*?"<>|]/g, "-").replace(/\s+/g, " ").trim();
-  let nombre = limpio(`${d.fecha_evento} ${cliente} — ${titulo}`);
-  if (d.recurrente && !esRecurrente(nombre)) nombre = limpio(`${d.fecha_evento} ${cliente} · Sesión`);
+  // Recurrente solo si Alain marca la casilla (la IA del «Rellenar con el Registro» ya no lo decide: 4-12-2026).
+  const nombre = nombreEvento(d.fecha_evento, cliente, titulo, d.recurrente === true);
   const { data: existe } = await sb.from("eventos").select("id").eq("nombre", nombre).maybeSingle();
   if (existe) throw new Error(`Ya hay un evento con ese nombre: ${nombre}`);
-  const num = (v?: string) => {
-    const n = Number(String(v ?? "").replace(/[^\d,.-]/g, "").replace(",", "."));
-    return Number.isFinite(n) && String(v ?? "").trim() ? n : "";
-  };
   const frontmatter: Record<string, unknown> = {
     cliente_ficha: `[[${cliente}]]`,
     cliente: d.cliente?.trim() || (ficha?.responsable ? `${cliente} (${ficha.responsable})` : cliente),
@@ -463,8 +638,8 @@ export async function crearEvento(d: DatosNuevoEvento) {
     estado_evento: "confirmado",
     show_base: d.show_base?.trim() ?? "",
     via_pago: d.via_pago?.trim() ?? "",
-    importe_total: num(d.importe_total),
-    importe_neto: num(d.importe_neto),
+    importe_total: aNumero(d.importe_total),
+    importe_neto: aNumero(d.importe_neto),
     factura_emitida: "",
     fecha_cobro: "",
     cartel_enviado: d.cartel === false ? "-" : "",
@@ -476,7 +651,7 @@ export async function crearEvento(d: DatosNuevoEvento) {
   };
   const { data: ev, error } = await sb
     .from("eventos")
-    .insert({ nombre, carril: "magia", ficha_id: ficha?.id ?? null, cliente_ficha: cliente, fecha_evento: d.fecha_evento, estado_evento: "confirmado", tipo: d.recurrente ? "recurrente" : "show", fecha_cierre: hoyMadrid(), frontmatter, creado_desde: "panel" })
+    .insert({ nombre, carril: "magia", ficha_id: ficha?.id ?? null, cliente_ficha: cliente, fecha_evento: d.fecha_evento, estado_evento: "confirmado", tipo: d.recurrente === true ? "recurrente" : "show", fecha_cierre: hoyMadrid(), frontmatter, creado_desde: "panel" })
     .select("id, nombre")
     .single();
   if (error) throw new Error(error.message);
@@ -496,7 +671,7 @@ export async function sugerirEvento(fichaId: string) {
   if (!f) throw new Error("No encuentro la ficha.");
   const registro = (reg ?? []).reverse().map((r) => `- ${r.fecha ?? ""} · ${r.canal ?? ""} · ${String(r.texto).slice(0, 600)}`).join("\n");
   const r = await llamarClaude({
-    system: [{ type: "text", text: `Extraes los datos de un evento de magia ya contratado a partir del registro de la ficha del cliente. Hoy es ${hoyMadrid()}. Si un dato no aparece claro, déjalo vacío: no inventes. Si hay varias versiones (precio corregido, fecha cambiada), quédate con la última. Responde solo con JSON: {"fecha_evento":"AAAA-MM-DD","hora":"HH:MM-HH:MM","lugar":"","show_base":"","titulo":"título corto para el nombre de la nota","via_pago":"cómo y cuándo se cobra, en pocas palabras","importe_total":"total con IVA, solo número","importe_neto":"a transferir, solo número","cartel":true|false|null,"recurrente":true|false,"contacto":"nombre de pila de quien organiza"}` }],
+    system: [{ type: "text", text: `Extraes los datos de un evento de magia ya contratado a partir del registro de la ficha del cliente. Hoy es ${hoyMadrid()}. Si un dato no aparece claro, déjalo vacío: no inventes. Si hay varias versiones (precio corregido, fecha cambiada), quédate con la última. Responde solo con JSON: {"fecha_evento":"AAAA-MM-DD","hora":"HH:MM-HH:MM","lugar":"","show_base":"","titulo":"título corto para el nombre de la nota","via_pago":"cómo y cuándo se cobra, en pocas palabras","importe_total":"total con IVA, solo número","importe_neto":"a transferir, solo número","cartel":true|false|null,"contacto":"nombre de pila de quien organiza"}. Un evento de varios días (por ejemplo, viernes y sábado) es UN evento: pon la fecha del primer día y los días en show_base` }],
     usuario: `Ficha: ${f.nombre} (${[f.tipo_entidad, f.localidad, f.idioma].filter(Boolean).join(", ")}). Responsable: ${f.responsable ?? "—"}. Último evento: ${f.ultimo_evento ?? "—"}. Próxima acción: ${f.proxima_accion ?? "—"} (${f.fecha_proxima_accion ?? "—"}).\n\nRegistro:\n${registro || "(vacío)"}`,
     proposito: "magia_eventos_prefill",
     maxTokens: 600,
@@ -505,5 +680,8 @@ export async function sugerirEvento(fichaId: string) {
   const ini = r.indexOf("{");
   const fin = r.lastIndexOf("}");
   if (ini < 0 || fin < ini) throw new Error("La IA no ha devuelto los datos.");
-  return JSON.parse(r.slice(ini, fin + 1)) as Record<string, unknown>;
+  const datos = JSON.parse(r.slice(ini, fin + 1)) as Record<string, unknown>;
+  // Que sea o no sesión recurrente lo decide Alain con la casilla, nunca la IA (causa del fallo de Lekim, 4-12-2026).
+  delete datos.recurrente;
+  return datos;
 }
