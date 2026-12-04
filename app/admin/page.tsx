@@ -25,8 +25,9 @@ import TestimoniosCorreoTab from "./_components/correo/TestimoniosCorreoTab";
 import MagiaTailerrakTab from "./_components/MagiaTailerrakTab";
 import EventosTab from "./_components/EventosTab";
 import PreventaTab from "./_components/PreventaTab";
+import ClasesMagiaTab from "./_components/ClasesMagiaTab";
 
-const TABS = ["Charlas", "Prospectos magia", "Eventos", "Leads Entrenatzaile", "Entrenatzaile", "Valoración", "PAR-Q+", "Newsletter", "Nurture", "Hoja de Ruta", "Preventa", "Acompañamiento", "Arrogante", "Estadísticas guías", "Embudo espalda", "Magic", "Opiniones eventos", "Opiniones familias", "Mirariak 2026", "Arreta", "Bandeja general", "Por revisar", "Testimonios", "Magia-tailerrak"] as const;
+const TABS = ["Charlas", "Prospectos magia", "Eventos", "Leads Entrenatzaile", "Entrenatzaile", "Valoración", "PAR-Q+", "Newsletter", "Nurture", "Hoja de Ruta", "Preventa", "Acompañamiento", "Arrogante", "Estadísticas guías", "Embudo espalda", "Magic", "Opiniones eventos", "Opiniones familias", "Mirariak 2026", "Arreta", "Bandeja general", "Por revisar", "Testimonios", "Magia-tailerrak", "Clases de magia"] as const;
 type Tab = (typeof TABS)[number];
 
 // El menú lateral, agrupado por para qué se usa cada pestaña.
@@ -36,7 +37,7 @@ const GRUPOS: { titulo: string; tabs: Tab[] }[] = [
   { titulo: "Clientes", tabs: ["Entrenatzaile", "Valoración", "PAR-Q+", "Acompañamiento", "Hoja de Ruta", "Preventa"] },
   { titulo: "Correo", tabs: ["Por revisar", "Bandeja general", "Newsletter", "Nurture"] },
   { titulo: "Métricas", tabs: ["Estadísticas guías", "Embudo espalda"] },
-  { titulo: "Magia", tabs: ["Mirariak 2026", "Magia-tailerrak", "Magic"] },
+  { titulo: "Magia", tabs: ["Mirariak 2026", "Magia-tailerrak", "Clases de magia", "Magic"] },
   // Lo que dicen de mí: alumnos de las charlas (Arreta), quienes contratan magia
   // (Opiniones eventos, /quetal) y las familias que vinieron (Opiniones familias).
   { titulo: "Testimonios", tabs: ["Testimonios", "Arreta", "Opiniones eventos", "Opiniones familias"] },
@@ -66,6 +67,8 @@ const ICONO: Record<Tab, React.ReactNode> = {
   Magic: <path d="M4 16 14 6m-1-3 1 2 2 1-2 1-1 2-1-2-2-1 2-1zM15 11l.6 1.4L17 13l-1.4.6L15 15l-.6-1.4L13 13l1.4-.6z" />,
   // Libro abierto: los librillos de los talleres.
   "Magia-tailerrak": <path d="M10 5.5C8.5 4.3 6.3 4 3 4v11c3.3 0 5.5.3 7 1.5m0-11c1.5-1.2 3.7-1.5 7-1.5v11c-3.3 0-5.5.3-7 1.5m0-11v11" />,
+  // Birrete de clase con una estrella: las clases de magia online para niños.
+  "Clases de magia": <path d="M2 8l8-4 8 4-8 4-8-4Zm4 2.5V14c0 1 2 2 4 2s4-1 4-2v-3.5M18 8v5" />,
   "Mirariak 2026": <path d="M10 3a7 7 0 1 0 7 7h-7V3Zm2 0v5h5a7 7 0 0 0-5-5Z" />,
   Arreta: <path d="M4 4h12v12H4zM7 8h6M7 11h6M7 14h3" />,
   "Bandeja general": <path d="M3 11l2.5-6h9L17 11v5H3zm0 0h4l1 2h4l1-2h4" />,
@@ -381,6 +384,7 @@ export default function AdminPage() {
               {tab === "Nurture" && <NurtureTab />}
               {tab === "Hoja de Ruta" && <HojaDeRutaTab />}
               {tab === "Preventa" && <PreventaTab />}
+              {tab === "Clases de magia" && <ClasesMagiaTab />}
               {tab === "Acompañamiento" && <AcompanamientoTab />}
               {tab === "Arrogante" && <ArroganteTab />}
               {tab === "Estadísticas guías" && <EstadisticasGuiasTab />}
