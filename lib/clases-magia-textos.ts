@@ -53,17 +53,19 @@ export function infoPrevia(l: Idioma, p: PrecioConfig = PRECIO): string[] {
     return [
       lineaPrecio("eu", p),
       `Lau klase online zuzenean, 45 minutu ingurukoak, asteazkenetan 18:00etan: ${f}.`,
-      `Taldeak ${PLAZAS_MIN}tik ${PLAZAS_MAX} haurrera arte. ${PLAZAS_MIN}ra iristen ez bada, dirua osorik itzultzen da.`,
-      "Klaseak grabatu egiten dira eta magia-tailerrak plataformara igotzen dira, ikaslearentzako sarbidearekin. Haurrak ateratzen badira, aurpegia lausotzen zaie.",
+      `Taldeak ${PLAZAS_MIN}tik ${PLAZAS_MAX} haurrera arte. Urtarrilaren 8an zenbatuko dugu: ${PLAZAS_MIN}ra iristen ez bada, dirua osorik itzultzen da.`,
+      "Klaseak grabatu egiten dira eta magia-tailerrak plataformara igotzen dira, taldeko ikasleentzat bakarrik. Ez dira beste inon argitaratzen edo saltzen, adingabeak estali gabe.",
       "Gutxieneko adina: 8 urte.",
+      "Atzera egiteko eskubidea: 14 egun natural erosketa egunetik, arrazoirik eman gabe (contacto@alainzulaika.com).",
     ];
   }
   return [
     lineaPrecio("es", p),
     `Cuatro clases online en directo, de unos 45 minutos, los miércoles a las 18:00: ${f}.`,
-    `Grupo de ${PLAZAS_MIN} a ${PLAZAS_MAX} niños. Si no se llega a ${PLAZAS_MIN}, se devuelve todo el dinero.`,
-    "Las clases se graban y se suben a la plataforma magia-tailerrak, con acceso para el alumno. Si salen niños, se les difumina la cara.",
+    `Grupo de ${PLAZAS_MIN} a ${PLAZAS_MAX} niños. El 8 de enero se cuenta cuántos hay: si no se llega a ${PLAZAS_MIN}, se devuelve todo el dinero.`,
+    "Las clases se graban y se suben a la plataforma magia-tailerrak, solo para los alumnos del grupo. No se publican ni se venden en ningún otro sitio sin tapar antes a los menores.",
     "Edad mínima: 8 años.",
+    "Derecho de desistimiento: 14 días naturales desde la compra, sin dar motivo (contacto@alainzulaika.com).",
   ];
 }
 

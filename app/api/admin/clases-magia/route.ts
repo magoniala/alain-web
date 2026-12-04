@@ -5,6 +5,7 @@ import {
   ahora,
   db,
   devolver,
+  enviarConfirmacion,
   guardarConfig,
   leerConfig,
   pendientesPorMinimo,
@@ -27,7 +28,7 @@ import {
 
 // Panel → Clases de magia: inscripciones, n de 4 y plazas n de 8, devoluciones
 // (por Stripe o marcadas a mano) y ajustes (correos de prueba y PDFs del regalo).
-// Nada de lo que hay aquí envía correos.
+// Lo único que envía un correo es «reenviar_correo» (confirmación a quien pagó), y solo si lo pulsas tú.
 
 const MOTIVOS: MotivoDevolucion[] = ["minimo_no", "desistimiento", "manual"];
 
@@ -88,6 +89,14 @@ export async function POST(req: Request) {
           }
         }
         return NextResponse.json({ ok: true, hechas, errores });
+      }
+      case "reenviar_correo": {
+        const todas = await todasLasInscripciones();
+        const c = todas.find((x) => x.id === String(b.inscripcion_id));
+        if (!c || (c.estado !== "pagado" && c.estado !== "devuelto_parcial")) throw new Error("Solo se reenvía a inscripciones pagadas.");
+        const r = await enviarConfirmacion(c);
+        if (!r.ok) throw new Error(`No se ha podido enviar: ${r.error}`);
+        return NextResponse.json({ ok: true });
       }
       case "config": {
         if (!(CLAVES_CONFIG as readonly string[]).includes(b.clave)) throw new Error("Ajuste desconocido.");

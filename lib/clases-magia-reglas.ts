@@ -7,21 +7,20 @@
 // ============================================================================
 //  EL ÚNICO SITIO PARA CAMBIAR EL PRECIO Y EL IVA: el objeto PRECIO de abajo.
 // ============================================================================
-//   Decidido (Alain, 1-dic): 40 € + IVA por niño por las 4 sesiones, con el
-//   precio PUBLICADO con IVA incluido.
-//     · 40 € + 10 % de IVA  →  { baseCent: 4000, iva: 10, ivaIncluido: false }  = 44 €  (hoy)
-//     · 40 € + 21 % de IVA  →  { baseCent: 4000, iva: 21, ivaIncluido: false }  = 48,40 €
-//     · 40 € en total       →  { baseCent: 4000, iva: 10, ivaIncluido: true }   = 40 €
-//       (con ivaIncluido: true el 40 € ya lleva el IVA dentro; `iva` solo sirve
-//        para desglosar cuánto de esos 40 € es IVA)
+//   Decidido (Alain, 4-dic): el precio se vende a particulares, así que se
+//   publica SIEMPRE con el IVA incluido: 40 € en total por niño por las 4 sesiones.
+//     · 40 € con el IVA dentro  →  { baseCent: 4000, iva: 21, ivaIncluido: true }   = 40 €  (hoy)
+//     · 40 € + 10 % de IVA      →  { baseCent: 4000, iva: 10, ivaIncluido: false }  = 44 €
+//   Con ivaIncluido: true el precio no cambia pase lo que pase con el IVA: `iva`
+//   solo sirve para desglosar cuánto de esos 40 € es IVA (se guarda en cada
+//   compra). Si la gestoría (Eneritz) dice que es otro tipo, se cambia `iva` y
+//   las compras nuevas ya salen con el desglose bueno; las hechas guardan el suyo.
 //   Todo lo que enseña la web, lo que cobra Stripe y lo que apunta el panel sale
-//   de aquí. Las compras ya hechas guardan el precio con el que se hicieron.
+//   de aquí.
 //
-//   VENTA_APROBADA: mientras sea false, NADIE puede pagar (solo los correos de
-//   prueba del panel). Pasa a true cuando (1) la gestoría (Eneritz) confirme el
-//   tipo de IVA y (2) Alain apruebe el precio visible y el texto de desistimiento
-//   (ver NOTAS del encargo). Es un seguro para que no se venda con un dato sin
-//   confirmar el sáb 12.
+//   VENTA_APROBADA: seguro para cerrar la venta de golpe si hiciera falta (false =
+//   solo pagan los correos de prueba del panel). La fecha en que abre la venta es
+//   VENTAS_ABREN.
 
 export type Idioma = "es" | "eu";
 
@@ -31,17 +30,26 @@ export interface PrecioConfig {
   ivaIncluido: boolean; // false: 40 € + IVA · true: 40 € con el IVA dentro
 }
 
-export const PRECIO: PrecioConfig = { baseCent: 4000, iva: 10, ivaIncluido: false };
+export const PRECIO: PrecioConfig = { baseCent: 4000, iva: 21, ivaIncluido: true };
 
-export const VENTA_APROBADA = false;
+export const VENTA_APROBADA = true;
 
 /** Los textos de lo que se vende: ver lib/clases-magia-textos.ts. Aquí, los números. */
 export const PLAZAS_MAX = 8; // máximo de niños por grupo
 export const PLAZAS_MIN = 4; // mínimo para que haya clase; si no se llega, se devuelve todo
 
-/** Las ventas abren el sáb 12-dic-2026 (00:00, Madrid = UTC+1). Sin fecha de cierre decidida: cierra al llenarse. */
+/**
+ * Las ventas abren el sáb 12-dic-2026 (00:00, Madrid = UTC+1) y cierran el mar 5-ene-2027
+ * a las 23:59 (la víspera de Reyes), o antes si se llenan las 8 plazas.
+ */
 export const VENTAS_ABREN = new Date("2026-12-12T00:00:00+01:00");
-export const VENTAS_CIERRAN: Date | null = null;
+export const VENTAS_CIERRAN: Date | null = new Date("2027-01-05T23:59:59+01:00");
+
+/** Día en que se cuenta si hay 4 inscritos (vie 8-ene-2027). Si no los hay, se devuelve todo. */
+export const RECUENTO_MINIMO = "2027-01-08";
+
+/** ¿Se manda un correo de confirmación propio al pagar (resumen, fechas y PDFs del regalo)? */
+export const CORREO_CONFIRMACION = true;
 
 /** Miércoles 18:00 (Madrid), ~45 min. Primera clase: 13-ene-2027. */
 export const SESIONES = ["2027-01-13", "2027-01-20", "2027-01-27", "2027-02-03"] as const;

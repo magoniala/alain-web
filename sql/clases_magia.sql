@@ -23,6 +23,11 @@ CREATE TABLE IF NOT EXISTS clases_magia_inscripciones (
   -- Regalo: quien regala es quien paga (nombre_adulto); el mensaje es para el niño.
   es_regalo              boolean NOT NULL DEFAULT false,
   mensaje_regalo         text,
+  -- Correo de la familia del niño (solo en regalos, opcional): para mandarles el
+  -- enlace de las clases en enero. No se les escribe antes.
+  email_familia          text,
+  -- Cuándo marcó la casilla de autorizar la grabación (madre, padre o tutor).
+  consentimiento_grabacion_en timestamptz,
   -- Lo que se cobró y con qué precio de referencia (para saber el desglose después).
   importe_cent           int  NOT NULL,
   precio_base_cent       int  NOT NULL,
@@ -41,6 +46,9 @@ CREATE TABLE IF NOT EXISTS clases_magia_inscripciones (
   info_previa            text,
   -- Aviso para Alain (p. ej. pagó pero ya no había plaza).
   aviso                  text,
+  -- Correo de confirmación a quien paga (se manda al confirmarse el pago).
+  correo_enviado_en      timestamptz,
+  correo_error           text,
   created_at             timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS clases_magia_inscripciones_email ON clases_magia_inscripciones (lower(email));

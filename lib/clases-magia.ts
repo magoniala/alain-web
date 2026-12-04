@@ -3,7 +3,8 @@
 // confirmación desde el webhook, plazas y devoluciones.
 //
 // Reglas y precio en lib/clases-magia-reglas.ts. Textos en lib/clases-magia-textos.ts.
-// Tablas en sql/clases_magia.sql. NO manda ningún correo automático.
+// Tablas en sql/clases_magia.sql. Al confirmarse el pago manda UN correo de
+// confirmación a quien paga (lib/clases-magia-correo.ts); nada más sale solo.
 //
 // SERVIDOR. No importar desde un componente de cliente.
 
@@ -13,6 +14,7 @@ import { getStripe } from "@/lib/stripe";
 import {
   PLAZAS_MAX,
   PRECIO,
+  CORREO_CONFIRMACION,
   RECIBO_DE_STRIPE,
   cabe,
   desglose,
@@ -27,6 +29,7 @@ import {
   type InscripcionRegla,
 } from "@/lib/clases-magia-reglas";
 import { infoPrevia, nombreLinea } from "@/lib/clases-magia-textos";
+import { enviarCorreoConfirmacion } from "@/lib/clases-magia-correo";
 
 let cliente: SupabaseClient | null = null;
 export function db() {
@@ -42,6 +45,10 @@ export interface Inscripcion extends InscripcionRegla {
   idioma_nino: "euskera" | "castellano";
   es_regalo: boolean;
   mensaje_regalo: string | null;
+  email_familia: string | null;
+  consentimiento_grabacion_en: string | null;
+  correo_enviado_en: string | null;
+  correo_error: string | null;
   precio_base_cent: number;
   iva_pct: number;
   iva_incluido: boolean;
@@ -52,7 +59,7 @@ export interface Inscripcion extends InscripcionRegla {
 }
 
 const CAMPOS =
-  "id, email, nombre_adulto, idioma, nombre_nino, idioma_nino, es_regalo, mensaje_regalo, importe_cent, precio_base_cent, iva_pct, iva_incluido, estado, devuelto_cent, prueba, stripe_session_id, stripe_payment_intent, pagado_en, aviso, created_at";
+  "id, email, nombre_adulto, idioma, nombre_nino, idioma_nino, es_regalo, mensaje_regalo, email_familia, consentimiento_grabacion_en, correo_enviado_en, correo_error, importe_cent, precio_base_cent, iva_pct, iva_incluido, estado, devuelto_cent, prueba, stripe_session_id, stripe_payment_intent, pagado_en, aviso, created_at";
 
 /** La hora de la venta. En local y en preview se puede simular con CLASES_MAGIA_AHORA=2026-12-12T10:00:00+01:00. */
 export function ahora(): Date {
@@ -134,6 +141,7 @@ export interface DatosInscripcion {
   idiomaNino: "euskera" | "castellano";
   esRegalo: boolean;
   mensajeRegalo: string | null;
+  emailFamilia: string | null;
   idioma: Idioma;
   retorno: { base: string };
 }
@@ -160,6 +168,8 @@ export async function crearCheckout(a: DatosInscripcion): Promise<ResultadoCheck
       idioma_nino: a.idiomaNino,
       es_regalo: a.esRegalo,
       mensaje_regalo: a.esRegalo ? a.mensajeRegalo : null,
+      email_familia: a.esRegalo ? a.emailFamilia : null,
+      consentimiento_grabacion_en: new Date().toISOString(),
       importe_cent: d.totalCent,
       precio_base_cent: PRECIO.baseCent,
       iva_pct: PRECIO.iva,
@@ -224,12 +234,12 @@ export async function crearCheckout(a: DatosInscripcion): Promise<ResultadoCheck
 }
 
 // ---------------------------------------------------------------------------
-// Webhook (sin correos)
+// Webhook (un correo de confirmación)
 // ---------------------------------------------------------------------------
 
 export const esDeClasesMagia = (s: Stripe.Checkout.Session) => s.metadata?.tipo === "clases_magia";
 
-/** checkout.session.completed de una inscripción. Solo guarda el pago: no envía nada. */
+/** checkout.session.completed de una inscripción. Guarda el pago y manda el correo de confirmación a quien paga. */
 export async function confirmarInscripcion(sesion: Stripe.Checkout.Session) {
   const id = sesion.metadata?.inscripcion_id;
   if (!id) {
@@ -264,6 +274,22 @@ export async function confirmarInscripcion(sesion: Stripe.Checkout.Session) {
         .update({ aviso: `Hay ${pagadas.length} pagadas y el máximo es ${PLAZAS_MAX}: devolver a esta familia o abrir un segundo grupo.` })
         .eq("id", ins.id);
     }
+  }
+
+  if (CORREO_CONFIRMACION) await enviarConfirmacion(ins);
+}
+
+/** Manda (o reenvía) el correo de confirmación y deja apuntado si salió. No lanza nunca. */
+export async function enviarConfirmacion(ins: Inscripcion): Promise<{ ok: boolean; error?: string }> {
+  try {
+    await enviarCorreoConfirmacion(ins, await leerConfig());
+    await db().from("clases_magia_inscripciones").update({ correo_enviado_en: new Date().toISOString(), correo_error: null }).eq("id", ins.id);
+    return { ok: true };
+  } catch (e) {
+    const msg = (e as Error).message.slice(0, 300);
+    console.error("clases magia: no se ha podido mandar el correo de confirmación:", msg);
+    await db().from("clases_magia_inscripciones").update({ correo_error: msg }).eq("id", ins.id);
+    return { ok: false, error: msg };
   }
 }
 

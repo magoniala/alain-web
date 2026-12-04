@@ -106,7 +106,7 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
         <p style={p}>{c.cuando.nota}</p>
       </section>
 
-      {[c.material, c.idioma, c.regalo, c.quien, c.minimo].map((s) => (
+      {[c.material, c.idioma, c.regalo, c.quien, c.minimo, c.desistimiento].map((s) => (
         <section key={s.titulo} style={seccion}>
           <h2 style={h2}>{s.titulo}</h2>
           {s.parrafos.map((x) => <p key={x} style={p}>{x}</p>)}

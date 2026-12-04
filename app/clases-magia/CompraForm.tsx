@@ -31,6 +31,8 @@ export default function CompraForm({ idioma, info, boton: textoBoton }: { idioma
   const [nombreAdulto, setNombreAdulto] = useState("");
   const [email, setEmail] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [emailFamilia, setEmailFamilia] = useState("");
+  const [consentimiento, setConsentimiento] = useState(false);
   const [paso, setPaso] = useState<"datos" | "resumen">("datos");
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
@@ -41,6 +43,8 @@ export default function CompraForm({ idioma, info, boton: textoBoton }: { idioma
     if (!idiomaNino) return t.errores.idioma_nino;
     if (!nombreAdulto.trim()) return t.errores.nombre_adulto;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return t.errorEmail;
+    if (esRegalo && emailFamilia.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailFamilia.trim())) return t.errores.email_familia;
+    if (!consentimiento) return t.errores.consentimiento;
     return "";
   }
 
@@ -51,7 +55,7 @@ export default function CompraForm({ idioma, info, boton: textoBoton }: { idioma
       const r = await fetch("/api/clases-magia", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accion: "pagar", idioma, email, nombreAdulto, nombreNino, mayor8, idiomaNino, esRegalo, mensajeRegalo: mensaje }),
+        body: JSON.stringify({ accion: "pagar", idioma, email, nombreAdulto, nombreNino, mayor8, idiomaNino, esRegalo, mensajeRegalo: mensaje, emailFamilia, consentGrabacion: consentimiento }),
       });
       const d = await r.json().catch(() => ({}));
       if (d.url) {
@@ -152,6 +156,17 @@ export default function CompraForm({ idioma, info, boton: textoBoton }: { idioma
           <p style={{ fontSize: "0.85rem", color: K.tenue, marginTop: "0.3rem" }}>{t.mensajeAyuda}</p>
         </div>
       )}
+      {esRegalo && (
+        <div style={campo}>
+          <label style={etiqueta} htmlFor="cm-email-familia">{t.emailFamilia}</label>
+          <input id="cm-email-familia" type="email" style={input} value={emailFamilia} onChange={(e) => setEmailFamilia(e.target.value)} maxLength={200} />
+          <p style={{ fontSize: "0.85rem", color: K.tenue, marginTop: "0.3rem" }}>{t.emailFamiliaAyuda}</p>
+        </div>
+      )}
+      <label style={{ display: "flex", gap: "0.7rem", alignItems: "flex-start", marginBottom: "1.2rem", cursor: "pointer", fontSize: "0.95rem", lineHeight: 1.55 }}>
+        <input type="checkbox" checked={consentimiento} onChange={(e) => setConsentimiento(e.target.checked)} style={{ marginTop: "0.3rem" }} />
+        <span>{t.consentimiento}</span>
+      </label>
       <button type="submit" style={boton}>{t.continuar}</button>
       {error && <p style={{ color: "#FF8A80", marginTop: "1rem" }}>{error}</p>}
     </form>

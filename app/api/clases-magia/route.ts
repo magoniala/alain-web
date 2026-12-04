@@ -45,7 +45,11 @@ export async function POST(req: Request) {
   if (!nombreAdulto) return NextResponse.json({ error: "nombre_adulto" }, { status: 400 });
   if (b.mayor8 !== true) return NextResponse.json({ error: "edad" }, { status: 400 });
   if (b.idiomaNino !== "euskera" && b.idiomaNino !== "castellano") return NextResponse.json({ error: "idioma_nino" }, { status: 400 });
+  if (b.consentGrabacion !== true) return NextResponse.json({ error: "consentimiento" }, { status: 400 });
   const esRegalo = b.esRegalo === true;
+  const emailFamiliaTxt = esRegalo ? texto(b.emailFamilia, 200) : null;
+  const emailFamilia = emailFamiliaTxt ? emailValido(emailFamiliaTxt) : null;
+  if (emailFamiliaTxt && !emailFamilia) return NextResponse.json({ error: "email_familia" }, { status: 400 });
 
   try {
     const r = await crearCheckout({
@@ -55,6 +59,7 @@ export async function POST(req: Request) {
       idiomaNino: b.idiomaNino,
       esRegalo,
       mensajeRegalo: esRegalo ? texto(b.mensajeRegalo, 400) : null,
+      emailFamilia,
       idioma,
       retorno: { base: baseDeRetorno(req) },
     });

@@ -23,6 +23,7 @@ export interface Contenido {
   regalo: Seccion;
   quien: Seccion;
   minimo: Seccion;
+  desistimiento: Seccion;
   estado: Record<"antes" | "pendiente_aprobar" | "completa" | "cerrada", string>;
   form: {
     titulo: string;
@@ -39,6 +40,9 @@ export interface Contenido {
     email: string;
     mensaje: string;
     mensajeAyuda: string;
+    emailFamilia: string;
+    emailFamiliaAyuda: string;
+    consentimiento: string;
     continuar: string;
     antesDePagar: string;
     cambiar: string;
@@ -69,7 +73,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       titulo: "Qué se lleva",
       items: [
         "Como mínimo, 4 juegos trabajados en clase con calma, hasta que salgan.",
-        "Las clases se graban y se suben a la plataforma magia-tailerrak, con acceso para el alumno (si salen niños, se les difumina la cara).",
+        "Las clases se graban y se suben a la plataforma magia-tailerrak, con acceso para el alumno. La grabación es solo para los alumnos del grupo: no se publica ni se vende en ningún otro sitio sin tapar antes a los menores.",
         "De bonus: acceso al resto de juegos de los talleres, de distintos niveles. Sumando las clases y la plataforma, más de 14 juegos con sus explicaciones.",
       ],
       nota: "Que luego salgan de lujo depende de que practiquen en casa. Alain enseña; la práctica la ponen ellos.",
@@ -86,7 +90,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     regalo: {
       titulo: "Si es un regalo",
-      parrafos: ["Al apuntarte puedes marcar que es un regalo y escribir tu nombre y un mensaje. Incluye una tarjeta regalo para imprimir (PDF) y una carta mágica para el niño o la niña (PDF), para que la sorpresa sea completa."],
+      parrafos: ["Al apuntarte puedes marcar que es un regalo y escribir tu nombre y un mensaje. En cuanto pagas, te llegan por correo (y los ves en pantalla) una tarjeta regalo para imprimir (PDF) y una carta mágica para el niño o la niña (PDF), para que lo tenga en la mano el día de Papá Noel o de los Reyes. También te contamos todo lo que hay que saber de las clases.", "Dejas el correo de la familia solo para mandarles el enlace de las clases: no les escribimos hasta enero, para no estropear la sorpresa."],
     },
     quien: {
       titulo: "Quién da las clases",
@@ -94,7 +98,14 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     minimo: {
       titulo: "Y si no hay grupo",
-      parrafos: ["Para que haya clase hace falta un mínimo de 4 niños. Si no se llega, se devuelve todo el dinero."],
+      parrafos: ["Para que haya clase hace falta un mínimo de 4 niños. El viernes 8 de enero se cuenta cuántos hay: si no se llega, se devuelve todo el dinero."],
+    },
+    desistimiento: {
+      titulo: "Desistimiento y devoluciones",
+      parrafos: [
+        "Tienes 14 días naturales desde el pago para desistir de la compra sin dar ningún motivo. Escribe a contacto@alainzulaika.com diciendo que desistes, con el nombre del niño o la niña y el correo con el que pagaste, y se te devuelve el dinero.",
+        "Si ya se ha dado alguna clase cuando desistes, se descuenta la parte proporcional de las clases dadas.",
+      ],
     },
     estado: {
       antes: "Las inscripciones abren el sábado 12 de diciembre.",
@@ -117,6 +128,9 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       email: "Tu correo",
       mensaje: "Mensaje para el niño o la niña (opcional)",
       mensajeAyuda: "Hasta 400 caracteres.",
+      emailFamilia: "Correo de la familia del niño o la niña (opcional)",
+      emailFamiliaAyuda: "Solo para mandarles el enlace de las clases en enero. No les escribimos antes. Si no lo sabes, déjalo en blanco y te lo pedimos luego a ti.",
+      consentimiento: "Soy la madre, el padre o el tutor legal del niño o la niña (o tengo su permiso, si es un regalo) y autorizo que se grabe su participación en las clases. La grabación es solo para los alumnos del grupo y no se publica ni se vende en ningún otro sitio sin tapar antes a los menores.",
       continuar: "Continuar",
       antesDePagar: "Antes de pagar",
       cambiar: "Cambiar los datos",
@@ -128,6 +142,8 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
         nombre_adulto: "Escribe tu nombre.",
         edad: "Las clases son desde los 8 años.",
         idioma_nino: "Elige el idioma.",
+        email_familia: "Ese correo de la familia no parece válido.",
+        consentimiento: "Para apuntarte hace falta autorizar la grabación de las clases.",
         no_abierta: "Las inscripciones aún no están abiertas.",
         pendiente_aprobar: "Las inscripciones abren en breve.",
         completa: "Lo sentimos: el grupo se ha completado mientras rellenabas el formulario.",
@@ -137,7 +153,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     gracias: {
       titulo: "Gracias. Ya hay plaza.",
-      texto: "El pago se ha recibido. Alain se pondrá en contacto contigo con todo lo que haga falta antes de la primera clase (miércoles 13 de enero).",
+      texto: "El pago se ha recibido y te hemos mandado un correo con el resumen. Antes de la primera clase (miércoles 13 de enero) te mando el enlace para conectarse.",
       regaloTitulo: "Tu regalo",
       regaloTexto: "Descarga e imprime la tarjeta regalo y la carta mágica.",
       tarjeta: "Tarjeta regalo (PDF)",
@@ -164,7 +180,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       titulo: "Zer jasotzen den",
       items: [
         "Gutxienez, 4 jolas klasean lasai landuak, atera arte.",
-        "Klaseak grabatu eta magia-tailerrak plataformara igotzen dira, ikaslearentzako sarbidearekin (haurrak ateratzen badira, aurpegia lausotzen zaie).",
+        "Klaseak grabatu eta magia-tailerrak plataformara igotzen dira, ikaslearentzako sarbidearekin. Grabazioa taldeko ikasleentzat bakarrik da: ez da beste inon argitaratzen edo saltzen, adingabeak estali gabe.",
         "Bonus gisa: tailerretako gainerako jolasetarako sarbidea, maila desberdinetakoak. Klaseak eta plataforma batuta, 14 jolas baino gehiago, beren azalpenekin.",
       ],
       nota: "Gero primeran ateratzea etxean praktikatzearen araberakoa da. Alainek irakasten du; praktika haurrek jartzen dute.",
@@ -181,7 +197,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     regalo: {
       titulo: "Opari bada",
-      parrafos: ["Izena ematean opari bat dela markatu eta zure izena eta mezu bat idatz ditzakezu. Opari-txartel bat dakar inprimatzeko (PDF) eta magia-gutun bat haurrarentzat (PDF), sorpresa osoa izan dadin."],
+      parrafos: ["Izena ematean opari bat dela markatu eta zure izena eta mezu bat idatz ditzakezu. Ordaindu bezain laster, posta elektronikoz (eta pantailan) jasoko duzu opari-txartel bat inprimatzeko (PDF) eta magia-gutun bat haurrarentzat (PDF), Olentzeroren edo Errege Magoen egunean eskuan izan dezan. Klaseei buruz jakin behar den guztia ere kontatuko dizugu.", "Familiaren posta elektronikoa klaseen esteka bidaltzeko bakarrik uzten duzu: urtarrilera arte ez diegu idatziko, sorpresa ez apurtzeko."],
     },
     quien: {
       titulo: "Nork ematen ditu klaseak",
@@ -189,7 +205,14 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     minimo: {
       titulo: "Eta talderik ez bada",
-      parrafos: ["Klasea izateko gutxienez 4 haur behar dira. Horra iristen ez bada, dirua osorik itzultzen da."],
+      parrafos: ["Klasea izateko gutxienez 4 haur behar dira. Urtarrilaren 8an, ostiralean, zenbatuko dugu zenbat diren: horra iristen ez bada, dirua osorik itzultzen da."],
+    },
+    desistimiento: {
+      titulo: "Atzera egitea eta itzulketak",
+      parrafos: [
+        "Erosketa ordaindu zenetik 14 egun natural dituzu inolako arrazoirik eman gabe atzera egiteko. Idatzi contacto@alainzulaika.com helbidera atzera egiten duzula esanez, haurraren izenarekin eta ordaintzeko erabili zenuen posta elektronikoarekin, eta dirua itzuliko zaizu.",
+        "Atzera egiten duzunean klaseren bat ematen bada jada, emandako klaseen zati proportzionala kenduko da.",
+      ],
     },
     estado: {
       antes: "Izen-emateak abenduaren 12an irekiko dira.",
@@ -212,6 +235,9 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       email: "Zure posta elektronikoa",
       mensaje: "Mezua haurrarentzat (aukerakoa)",
       mensajeAyuda: "400 karaktere arte.",
+      emailFamilia: "Haurraren familiaren posta elektronikoa (aukerakoa)",
+      emailFamiliaAyuda: "Urtarrilean klaseen esteka bidaltzeko bakarrik. Ez diegu lehenago idatziko. Ez badakizu, utzi hutsik eta zuri eskatuko dizugu gero.",
+      consentimiento: "Haurraren ama, aita edo tutore legala naiz (edo haien baimena dut, opari bada) eta klaseetako parte-hartzea grabatzea baimentzen dut. Grabazioa taldeko ikasleentzat bakarrik da eta ez da beste inon argitaratzen edo saltzen, adingabeak estali gabe.",
       continuar: "Jarraitu",
       antesDePagar: "Ordaindu aurretik",
       cambiar: "Datuak aldatu",
@@ -223,6 +249,8 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
         nombre_adulto: "Idatzi zure izena.",
         edad: "Klaseak 8 urtetik aurrerakoak dira.",
         idioma_nino: "Aukeratu hizkuntza.",
+        email_familia: "Familiaren posta elektroniko hori ez dirudi baliozkoa.",
+        consentimiento: "Izena emateko klaseen grabazioa baimendu behar da.",
         no_abierta: "Izen-emateak ez daude oraindik irekita.",
         pendiente_aprobar: "Izen-emateak laster irekiko dira.",
         completa: "Sentitzen dugu: taldea bete da formularioa betetzen ari zinen bitartean.",
@@ -232,7 +260,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     gracias: {
       titulo: "Eskerrik asko. Plaza duzu.",
-      texto: "Ordainketa jaso da. Alainek harremanetan jarriko da zurekin behar den guztiarekin lehen klasea baino lehen (urtarrilaren 13an, asteazkena).",
+      texto: "Ordainketa jaso da eta laburpena duen posta elektroniko bat bidali dizugu. Lehen klasea baino lehen (urtarrilaren 13an, asteazkena) konektatzeko esteka bidaliko dizut.",
       regaloTitulo: "Zure oparia",
       regaloTexto: "Deskargatu eta inprimatu opari-txartela eta magia-gutuna.",
       tarjeta: "Opari-txartela (PDF)",

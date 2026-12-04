@@ -82,6 +82,9 @@ export default function PrivacidadPage() {
                   A través del formulario de opinión para asistentes a un evento recogemos tu valoración del evento y, solo si decides darlos, tu nombre y tu correo electrónico.
                 </p>
                 <p>
+                  Al inscribirte en las clases de magia online para niños recogemos el nombre, el correo y, si es un regalo, el mensaje y el correo de la familia de la persona adulta que hace la inscripción, y el nombre y el idioma del niño o la niña, que nos facilita esa persona. Las clases se graban (imagen y voz) con la autorización expresa de la madre, el padre o el tutor legal, que se da al inscribirse. La grabación se pone a disposición solo de los alumnos del grupo en la plataforma magia-tailerrak, y no se publica ni se vende en ningún otro sitio sin tapar antes a los menores.
+                </p>
+                <p>
                   No recogemos datos directamente de menores de 14 años: en las reservas de eventos, el nombre y la edad de los menores los facilita su madre, padre o tutor.
                 </p>
               </div>

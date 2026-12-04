@@ -3,7 +3,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   PLAZAS_MAX,
+  PRECIO,
   VENTAS_ABREN,
+  VENTAS_CIERRAN,
   cabe,
   cuenta,
   desglose,
@@ -90,4 +92,17 @@ test("estado de la venta: antes del sáb 12-dic no abre; sin aprobar no se puede
   assert.equal(estadoVenta(AHORA, [], { aprobada: true }), "abierta");
   assert.equal(estadoVenta(antes, [], { aprobada: false, prueba: true }), "abierta");
   assert.equal(estadoVenta(AHORA, [], { aprobada: true, cierran: new Date("2026-12-13T00:00:00+01:00") }), "cerrada");
+});
+
+test("precio vigente: 40 € con el IVA dentro (decidido el 4-dic: se vende a particulares)", () => {
+  assert.equal(PRECIO.ivaIncluido, true);
+  assert.equal(desglose(PRECIO).totalCent, 4000);
+});
+
+test("la venta cierra el 5-ene a las 23:59, pero las pruebas de Alain siguen pudiendo comprar", () => {
+  assert.ok(VENTAS_CIERRAN);
+  const justoAntes = new Date("2027-01-05T23:00:00+01:00");
+  const despues = new Date("2027-01-06T00:30:00+01:00");
+  assert.equal(estadoVenta(justoAntes, [], {}), "abierta");
+  assert.equal(estadoVenta(despues, [], {}), "cerrada");
 });

@@ -21,6 +21,9 @@ interface Inscripcion {
   idioma_nino: string;
   es_regalo: boolean;
   mensaje_regalo: string | null;
+  email_familia: string | null;
+  correo_enviado_en: string | null;
+  correo_error: string | null;
   importe_cent: number;
   estado: string;
   devuelto_cent: number;
@@ -93,6 +96,11 @@ export default function ClasesMagiaTab() {
     }
     await cargar();
     return j;
+  }
+
+  async function reenviar(c: Inscripcion) {
+    if (!(await confirmar(`Se manda el correo de confirmación a ${c.email}. ¿Seguro?`))) return;
+    await accion({ accion: "reenviar_correo", inscripcion_id: c.id });
   }
 
   async function devolverUna(c: Inscripcion, soloMarcar: boolean) {
@@ -224,12 +232,16 @@ export default function ClasesMagiaTab() {
                     <br />
                     <span className="opacity-70">{c.email}</span> · {c.idioma}
                     {c.aviso && <span className="block text-red-600">{c.aviso}</span>}
+                    <span className={`block ${c.correo_enviado_en ? "opacity-60" : "text-red-600"}`}>
+                      {c.correo_enviado_en ? `Correo enviado ${fecha(c.correo_enviado_en)}` : `Correo sin enviar${c.correo_error ? `: ${c.correo_error}` : ""}`}
+                    </span>
                   </td>
                   <td className="p-2">
                     {c.es_regalo ? (
                       <>
                         Regalo de {c.nombre_adulto ?? "—"}
                         {c.mensaje_regalo && <span className="block opacity-80">«{c.mensaje_regalo}»</span>}
+                        <span className="block opacity-80">Familia: {c.email_familia ?? "sin correo (pídeselo a quien regala)"}</span>
                       </>
                     ) : (
                       <span className="opacity-50">no</span>
@@ -241,6 +253,9 @@ export default function ClasesMagiaTab() {
                   </td>
                   <td className="p-2">{c.prueba ? "PRUEBA" : c.estado}</td>
                   <td className="p-2 whitespace-nowrap">
+                    <button className="mr-2 underline disabled:opacity-50" disabled={ocupado} onClick={() => reenviar(c)}>
+                      {c.correo_enviado_en ? "Reenviar correo" : "Enviar correo"}
+                    </button>
                     {c.devuelto_cent < c.importe_cent && (
                       <>
                         <button className="mr-2 rounded border px-2 py-1 disabled:opacity-50" disabled={ocupado} onClick={() => devolverUna(c, false)}>
