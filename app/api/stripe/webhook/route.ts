@@ -6,6 +6,7 @@ import { botonWaConfirmacionHtml } from "@/lib/entrenatzaile-wa";
 import { formatearHueco } from "@/lib/entrenatzaile-huecos";
 import { getStripe } from "@/lib/stripe";
 import { esDePreventa, confirmarCompraPreventa, marcarExpiradaPreventa } from "@/lib/preventa";
+import { esDeClasesMagia, confirmarInscripcion, marcarExpirada as marcarExpiradaClasesMagia } from "@/lib/clases-magia";
 import { NextResponse } from "next/server";
 
 // Webhook de Stripe: la ÚNICA fuente de verdad del pago.
@@ -115,16 +116,19 @@ export async function POST(req: Request) {
   try {
     switch (evento.type) {
       // Las compras de la preventa de las masterclasses llevan metadata.tipo
-      // = "preventa" y van por lib/preventa.ts. Todo lo demás es la Hoja de Ruta.
+      // = "preventa" y van por lib/preventa.ts; las clases de magia, metadata.tipo =
+      // "clases_magia" (lib/clases-magia.ts). Todo lo demás es la Hoja de Ruta.
       case "checkout.session.completed": {
         const sesion = evento.data.object as Stripe.Checkout.Session;
         if (esDePreventa(sesion)) await confirmarCompraPreventa(sesion);
+        else if (esDeClasesMagia(sesion)) await confirmarInscripcion(sesion);
         else await confirmarPago(sesion);
         break;
       }
       case "checkout.session.expired": {
         const sesion = evento.data.object as Stripe.Checkout.Session;
         if (esDePreventa(sesion)) await marcarExpiradaPreventa(sesion);
+        else if (esDeClasesMagia(sesion)) await marcarExpiradaClasesMagia(sesion);
         else await marcarExpirada(sesion);
         break;
       }
