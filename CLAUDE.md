@@ -23,6 +23,7 @@ Esta versión de Next tiene cambios que no conoces (ver `AGENTS.md`). **Antes de
 - Secretos en `.env.local` y `_vapid_para_vercel.txt`: no los imprimas ni los copies en código.
 - Comprobar tipos: `npx tsc --noEmit`. Servidor local: `npm run dev` (puerto 3000).
 - Commits en castellano, una línea que diga qué cambia para Alain (estilo del `git log`). No hacer push sin que lo pida.
+- **El panel /admin es personal: se prueba ya publicado** (decisión de Alain, 4-12-2026). Solo lo usa él, así que los cambios del panel no se prueban en local (además, en local la contraseña del panel de `.env.local` no es la suya): push y se revisa en la web; si algo falla, se vuelve atrás en Vercel. Ojo: volver atrás deshace el código, no los datos. Lo que escriba en Supabase (cron, SQL, tarjetas, pagos de Stripe, páginas públicas) se comprueba antes con `tsc`, las pruebas y `--comprobar`, y los SQL van después del push.
 
 ## Economía
 **Aviso de modelo:** si la tarea es un cambio pequeño (texto, estilo, arreglo acotado) y el modelo es Opus o Fable, avisa a Alain en una línea de que con Sonnet basta. Si es diseñar una funcionalidad nueva o un bug difícil y está en Sonnet o Haiku, avisa de que conviene Opus.
