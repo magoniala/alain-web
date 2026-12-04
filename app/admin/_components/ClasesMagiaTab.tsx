@@ -241,7 +241,7 @@ export default function ClasesMagiaTab() {
                       <>
                         Regalo de {c.nombre_adulto ?? "—"}
                         {c.mensaje_regalo && <span className="block opacity-80">«{c.mensaje_regalo}»</span>}
-                        <span className="block opacity-80">Familia: {c.email_familia ?? "sin correo (pídeselo a quien regala)"}</span>
+                        <span className="block opacity-80">Correo del niño: {c.email_familia ?? "no tiene (el enlace va a quien regala)"}</span>
                       </>
                     ) : (
                       <span className="opacity-50">no</span>

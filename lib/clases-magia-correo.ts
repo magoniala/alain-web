@@ -43,8 +43,8 @@ export function construirCorreo(d: DatosCorreo, cfg: Record<string, string>): { 
     regalo += pdfs.length ? `<ul>${pdfs.map((x) => `<li>${x}</li>`).join("")}</ul>` : p(eu ? "(PDFak laster bidaliko dizkizut.)" : "(Te mando los PDF en cuanto estén.)");
     if (d.mensaje_regalo) regalo += p(eu ? `Zure mezua ${nino}rentzat: «${esc(d.mensaje_regalo)}»` : `Tu mensaje para ${nino}: «${esc(d.mensaje_regalo)}»`);
     regalo += d.email_familia
-      ? p(eu ? `Familiari (${esc(d.email_familia)}) ez diet idatziko urtarrilera arte, sorpresa ez apurtzeko.` : `A la familia (${esc(d.email_familia)}) no les escribo hasta enero, para no estropear la sorpresa.`)
-      : p(eu ? "Familiaren posta elektronikoa behar dut klaseen esteka bidaltzeko: bidali iezadazu contacto@alainzulaika.com helbidera urtarrilaren 8a baino lehen." : "Necesito el correo de la familia para mandarles el enlace de las clases: escríbemelo a contacto@alainzulaika.com antes del 8 de enero.");
+      ? p(eu ? `${nino}ri (${esc(d.email_familia)}) ez diot idatziko urtarrilera arte, sorpresa ez apurtzeko.` : `A ${nino} (${esc(d.email_familia)}) no le escribo hasta enero, para no estropear la sorpresa.`)
+      : p(eu ? "Esteka zuri bidaliko dizut, urtarrilean, klaseak hasi baino lehen." : "El enlace de las clases te lo mando a ti, en enero, antes de que empiecen.");
   }
 
   const html = eu

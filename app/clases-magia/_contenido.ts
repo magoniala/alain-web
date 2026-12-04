@@ -90,7 +90,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     regalo: {
       titulo: "Si es un regalo",
-      parrafos: ["Al apuntarte puedes marcar que es un regalo y escribir tu nombre y un mensaje. En cuanto pagas, te llegan por correo (y los ves en pantalla) una tarjeta regalo para imprimir (PDF) y una carta mágica para el niño o la niña (PDF), para que lo tenga en la mano el día de Papá Noel o de los Reyes. También te contamos todo lo que hay que saber de las clases.", "Dejas el correo de la familia solo para mandarles el enlace de las clases: no les escribimos hasta enero, para no estropear la sorpresa."],
+      parrafos: ["Al apuntarte puedes marcar que es un regalo y escribir tu nombre y un mensaje. En cuanto pagas, te llegan por correo (y los ves en pantalla) una tarjeta regalo para imprimir (PDF) y una carta mágica para el niño o la niña (PDF), para que lo tenga en la mano el día de Papá Noel o de los Reyes. También te contamos todo lo que hay que saber de las clases.", "Si el niño o la niña tiene correo, puedes dejarlo para mandarle el enlace de las clases: no le escribimos hasta enero, para no estropear la sorpresa. Si no, el enlace te llega a ti."],
     },
     quien: {
       titulo: "Quién da las clases",
@@ -128,8 +128,8 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       email: "Tu correo",
       mensaje: "Mensaje para el niño o la niña (opcional)",
       mensajeAyuda: "Hasta 400 caracteres.",
-      emailFamilia: "Correo de la familia del niño o la niña (opcional)",
-      emailFamiliaAyuda: "Solo para mandarles el enlace de las clases en enero. No les escribimos antes. Si no lo sabes, déjalo en blanco y te lo pedimos luego a ti.",
+      emailFamilia: "Correo del niño o la niña, si tiene (opcional)",
+      emailFamiliaAyuda: "Solo para mandarle el enlace de las clases en enero. No le escribimos antes, para no estropear la sorpresa. Si no tiene o no lo sabes, déjalo en blanco: el enlace te lo mando a ti.",
       consentimiento: "Soy la madre, el padre o el tutor legal del niño o la niña (o tengo su permiso, si es un regalo) y autorizo que se grabe su participación en las clases. La grabación es solo para los alumnos del grupo y no se publica ni se vende en ningún otro sitio sin tapar antes a los menores.",
       continuar: "Continuar",
       antesDePagar: "Antes de pagar",
@@ -197,7 +197,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     },
     regalo: {
       titulo: "Opari bada",
-      parrafos: ["Izena ematean opari bat dela markatu eta zure izena eta mezu bat idatz ditzakezu. Ordaindu bezain laster, posta elektronikoz (eta pantailan) jasoko duzu opari-txartel bat inprimatzeko (PDF) eta magia-gutun bat haurrarentzat (PDF), Olentzeroren edo Errege Magoen egunean eskuan izan dezan. Klaseei buruz jakin behar den guztia ere kontatuko dizugu.", "Familiaren posta elektronikoa klaseen esteka bidaltzeko bakarrik uzten duzu: urtarrilera arte ez diegu idatziko, sorpresa ez apurtzeko."],
+      parrafos: ["Izena ematean opari bat dela markatu eta zure izena eta mezu bat idatz ditzakezu. Ordaindu bezain laster, posta elektronikoz (eta pantailan) jasoko duzu opari-txartel bat inprimatzeko (PDF) eta magia-gutun bat haurrarentzat (PDF), Olentzeroren edo Errege Magoen egunean eskuan izan dezan. Klaseei buruz jakin behar den guztia ere kontatuko dizugu.", "Haurrak posta elektronikoa badu, utzi dezakezu klaseen esteka bidaltzeko: urtarrilera arte ez diogu idatziko, sorpresa ez apurtzeko. Ez badu, esteka zuri iritsiko zaizu."],
     },
     quien: {
       titulo: "Nork ematen ditu klaseak",
@@ -235,8 +235,8 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       email: "Zure posta elektronikoa",
       mensaje: "Mezua haurrarentzat (aukerakoa)",
       mensajeAyuda: "400 karaktere arte.",
-      emailFamilia: "Haurraren familiaren posta elektronikoa (aukerakoa)",
-      emailFamiliaAyuda: "Urtarrilean klaseen esteka bidaltzeko bakarrik. Ez diegu lehenago idatziko. Ez badakizu, utzi hutsik eta zuri eskatuko dizugu gero.",
+      emailFamilia: "Haurraren posta elektronikoa, badu (aukerakoa)",
+      emailFamiliaAyuda: "Urtarrilean klaseen esteka bidaltzeko bakarrik. Ez diogu lehenago idatziko, sorpresa ez apurtzeko. Ez badu edo ez badakizu, utzi hutsik: esteka zuri bidaliko dizut.",
       consentimiento: "Haurraren ama, aita edo tutore legala naiz (edo haien baimena dut, opari bada) eta klaseetako parte-hartzea grabatzea baimentzen dut. Grabazioa taldeko ikasleentzat bakarrik da eta ez da beste inon argitaratzen edo saltzen, adingabeak estali gabe.",
       continuar: "Jarraitu",
       antesDePagar: "Ordaindu aurretik",
