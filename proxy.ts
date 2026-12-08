@@ -30,6 +30,9 @@ const NO_REDIRECT_PATHS = [
   // euskaldunes con el móvil en castellano, y la redirección por idioma del
   // navegador las mandaba a /es/tumision.
   "/tumision",
+  // Tarjeta de magia para adultos (QR): una sola página con selector ES/EU
+  // dentro, sin mirror en /es. El QR impreso abre siempre /tarjeta.
+  "/tarjeta",
   // Plataforma de magia del QR de los librillos: euskera y castellano en la
   // misma URL (el QR va impreso); el idioma va en la cookie `lang` y se elige
   // con el selector de la propia plataforma o con ?h=es / ?h=eu (abajo).
