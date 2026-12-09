@@ -38,8 +38,8 @@ export function emailLimpio(e: unknown): string | null {
 
 export interface AltaTarjetaDeps {
   alta: (input: { origen: string; email: string; idioma: IdiomaTarjeta }) => Promise<{ error?: string }>;
-  // URL del regalo; "" si aún no hay.
-  regalo: string;
+  // URL del regalo por idioma; "" si aún no hay.
+  regalo: Record<IdiomaTarjeta, string>;
 }
 
 export interface RespuestaTarjeta {
@@ -66,5 +66,5 @@ export async function gestionarAlta(body: unknown, deps: AltaTarjetaDeps): Promi
   }
   if (r.error) return { status: 500, body: { error: t.fallo } };
 
-  return { status: 200, body: { ok: true, regalo: deps.regalo || null } };
+  return { status: 200, body: { ok: true, regalo: deps.regalo[idioma] || null } };
 }

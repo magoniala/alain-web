@@ -15,13 +15,14 @@ const falsa = (resultado: { error?: string } | Error = {}) => {
     },
   };
 };
-const REGALO = "https://youtu.be/ejemplo";
+const REGALO = { es: "https://youtu.be/ejemplo-es", eu: "https://youtu.be/ejemplo-eu" };
+const SIN_REGALO = { es: "", eu: "" };
 
 test("alta correcta: llama a altaEmbudo con el origen tarjeta-adultos y devuelve el regalo", async () => {
   const f = falsa();
   const r = await gestionarAlta({ email: "  Ana@Correo.com ", baimena: true, idioma: "eu" }, { alta: f.alta, regalo: REGALO });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body, { ok: true, regalo: REGALO });
+  assert.deepEqual(r.body, { ok: true, regalo: REGALO.eu });
   assert.deepEqual(f.llamadas, [{ origen: ORIGEN_TARJETA, email: "ana@correo.com", idioma: "eu" }]);
   assert.equal(ORIGEN_TARJETA, "tarjeta-adultos");
 });
@@ -30,7 +31,7 @@ test("el idioma solo puede ser es o eu; cualquier otra cosa es castellano", asyn
   assert.equal(idiomaDe("eu"), "eu");
   for (const raro of ["es", "EU", "fr", "", null, undefined, 3, {}]) assert.equal(idiomaDe(raro), "es");
   const f = falsa();
-  await gestionarAlta({ email: "a@b.co", baimena: true, idioma: "klingon" }, { alta: f.alta, regalo: "" });
+  await gestionarAlta({ email: "a@b.co", baimena: true, idioma: "klingon" }, { alta: f.alta, regalo: SIN_REGALO });
   assert.equal(f.llamadas[0].idioma, "es");
 });
 
@@ -71,13 +72,13 @@ test("si el alta falla (error devuelto o excepción): 500 y el regalo no sale", 
     const r = await gestionarAlta({ email: "a@b.co", baimena: true }, { alta: f.alta, regalo: REGALO });
     assert.equal(r.status, 500);
     assert.deepEqual(r.body, { error: TEXTOS_ERROR.es.fallo });
-    assert.ok(!JSON.stringify(r.body).includes(REGALO));
+    assert.ok(!JSON.stringify(r.body).includes("youtu.be"));
   }
 });
 
 test("sin regalo configurado el alta sale igual y regalo es null", async () => {
   const f = falsa();
-  const r = await gestionarAlta({ email: "a@b.co", baimena: true }, { alta: f.alta, regalo: "" });
+  const r = await gestionarAlta({ email: "a@b.co", baimena: true }, { alta: f.alta, regalo: SIN_REGALO });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body, { ok: true, regalo: null });
 });
@@ -85,5 +86,13 @@ test("sin regalo configurado el alta sale igual y regalo es null", async () => {
 test("las respuestas de error nunca llevan el enlace del regalo", async () => {
   const f = falsa();
   const r = await gestionarAlta({ email: "mal", baimena: true }, { alta: f.alta, regalo: REGALO });
-  assert.ok(!JSON.stringify(r.body).includes(REGALO));
+  assert.ok(!JSON.stringify(r.body).includes("youtu.be"));
+});
+
+test("cada idioma recibe su vídeo (es por defecto, eu solo si lo pide)", async () => {
+  for (const [idioma, esperado] of [["eu", REGALO.eu], ["es", REGALO.es], [undefined, REGALO.es]] as const) {
+    const f = falsa();
+    const r = await gestionarAlta({ email: "a@b.co", baimena: true, idioma }, { alta: f.alta, regalo: REGALO });
+    assert.deepEqual(r.body, { ok: true, regalo: esperado });
+  }
 });
