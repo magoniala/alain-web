@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { EMAIL_RE, LIMITES, NOTAS, NOTA_EMOJI, OPINION_TEXTOS, PERMISOS, ROLES, type Idioma, type Nota, type Origen, type Permiso, type Rol } from "@/lib/opinion";
+import { EMAIL_RE, LIMITES, NOTAS, NOTA_EMOJI, textosDe, PERMISOS, ROLES, type Idioma, type Nota, type Origen, type Permiso, type Rol } from "@/lib/opinion";
 
 // Formulario de opinión de familias: una pregunta por pantalla, todas
 // opcionales menos la primera (un toque), y cada respuesta se guarda en el
@@ -11,9 +11,9 @@ import { EMAIL_RE, LIMITES, NOTAS, NOTA_EMOJI, OPINION_TEXTOS, PERMISOS, ROLES, 
 const CIAN = "#2ED3E6";
 // Los pasos cambian según quién participó: quien vino solo (adulto) no ve la
 // pregunta sobre los peques. Cada pantalla se identifica por su clave.
-type Paso = "nota" | "rol" | "peques" | "adulto" | "palabra" | "mejora" | "permiso";
-function pasosDe(rol: Rol | ""): Paso[] {
-  return ["nota", "rol", ...(rol === "adulto" ? [] : (["peques"] as Paso[])), "adulto", "palabra", "mejora", "permiso"];
+type Paso = "nota" | "rol" | "peques" | "adulto" | "palabra" | "mejora" | "contexto" | "permiso";
+function pasosDe(rol: Rol | "", generica: boolean): Paso[] {
+  return ["nota", "rol", ...(rol === "adulto" ? [] : (["peques"] as Paso[])), "adulto", "palabra", "mejora", ...(generica ? (["contexto"] as Paso[]) : []), "permiso"];
 }
 
 const inputStyle: React.CSSProperties = {
@@ -53,6 +53,7 @@ type Datos = {
   textoAdulto: string;
   palabra: string;
   mejora: string;
+  contexto: string;
   permiso: Permiso | "";
   nombre: string;
   email: string;
@@ -91,26 +92,28 @@ export default function FormularioOpinion({
   origen,
   idiomaInicial,
   resenaUrl,
+  generica = false,
 }: {
   evento: string;
   nombreEvento: string;
   origen: Origen | null;
   idiomaInicial: Idioma;
   resenaUrl: string;
+  generica?: boolean;
 }) {
   const [idioma, setIdioma] = useState<Idioma>(idiomaInicial);
   const [paso, setPaso] = useState(1);
   const [fin, setFin] = useState(false);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [d, setD] = useState<Datos>({ nota: null, rol: "", textoPeques: "", textoAdulto: "", palabra: "", mejora: "", permiso: "", nombre: "", email: "", web: "" });
+  const [d, setD] = useState<Datos>({ nota: null, rol: "", textoPeques: "", textoAdulto: "", palabra: "", mejora: "", contexto: "", permiso: "", nombre: "", email: "", web: "" });
   const abiertoEn = useRef(0);
   const fila = useRef<{ id: string; clave: string } | null>(null);
   const cola = useRef<Promise<boolean>>(Promise.resolve(true));
   const tarjeta = useRef<HTMLDivElement>(null);
 
-  const T = OPINION_TEXTOS[idioma];
-  const pasos = pasosDe(d.rol);
+  const T = textosDe(idioma, generica ? "generica" : undefined);
+  const pasos = pasosDe(d.rol, generica);
   const TOTAL_PASOS = pasos.length;
   const set = <K extends keyof Datos>(k: K, v: Datos[K]) => {
     setD((p) => ({ ...p, [k]: v }));
@@ -149,6 +152,7 @@ export default function FormularioOpinion({
             textoAdulto: datos.textoAdulto,
             palabra: datos.palabra,
             mejora: datos.mejora,
+            contexto: datos.contexto,
             permiso: datos.permiso || null,
             nombre: datos.nombre,
             email: EMAIL_RE.test(datos.email.trim()) ? datos.email.trim() : "",
@@ -207,7 +211,7 @@ export default function FormularioOpinion({
     setFin(true);
   }
 
-  const area = (k: "textoPeques" | "textoAdulto" | "mejora", id: string) => (
+  const area = (k: "textoPeques" | "textoAdulto" | "mejora" | "contexto", id: string) => (
     <div style={lineaStyle}>
       <textarea id={id} value={d[k]} maxLength={LIMITES.texto} rows={3} onChange={(e) => set(k, e.target.value)} style={{ ...inputStyle, resize: "vertical", paddingTop: "0.25rem" }} autoFocus />
     </div>
@@ -305,6 +309,16 @@ export default function FormularioOpinion({
             </label>
             <p style={{ ...ayudaStyle, marginTop: 0, marginBottom: "1.2rem", color: CIAN }}>🔒 {T.mejoraPrivada}</p>
             {area("mejora", "o-mejora")}
+          </>
+        );
+      case "contexto":
+        return (
+          <>
+            <label htmlFor="o-contexto" style={preguntaStyle}>
+              {T.contexto}
+            </label>
+            {area("contexto", "o-contexto")}
+            <p style={ayudaStyle}>{T.contextoAyuda}</p>
           </>
         );
       case "permiso":

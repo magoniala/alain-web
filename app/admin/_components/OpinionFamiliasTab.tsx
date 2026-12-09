@@ -21,6 +21,7 @@ type Opinion = {
   texto_adulto: string | null;
   palabra: string | null;
   mejora_privada: string | null;
+  contexto: string | null;
   permiso: Permiso | null;
   nombre: string | null;
   email: string | null;
@@ -129,6 +130,7 @@ function Ficha({ o, evento, onCambio, onBorrada, aviso }: { o: Opinion; evento: 
         {dato("Lo que más gustó a los peques", o.texto_peques)}
         {dato("Lo que más gustó al adulto", o.texto_adulto)}
         {dato("En una palabra", o.palabra)}
+        {dato("A qué evento vino", o.contexto)}
         {o.mejora_privada && (
           <div className="mb-3 rounded-lg border-l-[3px] border-[#D4860A] bg-[#FFF7E6] px-3 py-2">
             <p className="text-[0.78rem] text-[#7a4e00]">🔒 ¿Qué mejorarías? · privado, no se publica</p>

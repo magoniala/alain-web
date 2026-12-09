@@ -165,7 +165,6 @@ export default function TarjetaPage() {
                 </a>
               </div>
             )}
-            {linea}
           </>
         ) : (
           <>

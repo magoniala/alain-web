@@ -25,6 +25,7 @@ export async function PaginaOpinion({ evento, searchParams }: { evento: string; 
     <FormularioOpinion
       evento={ev.clave}
       nombreEvento={ev.nombre}
+      generica={ev.variante === "generica"}
       origen={esOrigen(e) ? e : null}
       idiomaInicial={idioma}
       resenaUrl={process.env.GOOGLE_REVIEW_URL?.trim() || ""}

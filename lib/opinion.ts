@@ -58,6 +58,10 @@ export type EventoOpinion = {
   // prueba a Alain funcionan siempre. Aunque esté abierto, el envío real solo
   // sale desde producción y con la confirmación escrita del panel.
   envioRealAbierto: boolean;
+  // «generica»: formulario para quien no vino a un evento concreto (tarjeta):
+  // textos sin «taller» ni «peques» como único caso, y una pregunta final sobre
+  // a qué evento vino. Sin esto, es el formulario de familias de siempre.
+  variante?: "generica";
   mail: Record<Idioma, { asunto: string; gracias: string; motivo: string }>;
 };
 
@@ -92,6 +96,7 @@ export const EVENTOS: Record<string, EventoOpinion> = {
     nombre: "Alain Zulaika · magia en directo",
     ruta: "/opinion/tarjeta",
     envioRealAbierto: false,
+    variante: "generica",
     mail: {
       es: { asunto: "¿Qué tal la magia?", gracias: "Soy Alain, el mago.", motivo: "Te escribo porque dejaste tu correo con mi tarjeta" },
       eu: { asunto: "Zer moduz magia?", gracias: "Alain naiz, magoa.", motivo: "Nire txartelarekin zure posta utzi zenuelako idazten dizut" },
@@ -152,6 +157,8 @@ type Textos = {
   palabra: string;
   mejora: string;
   mejoraPrivada: string;
+  contexto: string;
+  contextoAyuda: string;
   permiso: string;
   permisos: Record<Permiso, string>;
   nombre: string;
@@ -194,6 +201,8 @@ export const OPINION_TEXTOS: Record<Idioma, Textos> = {
     palabra: "Define el evento en una palabra",
     mejora: "¿Qué mejorarías?",
     mejoraPrivada: "Esto solo lo leo yo, no se publica.",
+    contexto: "¿A qué evento viniste?",
+    contextoAyuda: "Por ejemplo: unas fiestas, un cumpleaños, un evento de empresa, un taller… Si recuerdas dónde y cuándo fue, mejor.",
     permiso: "¿Puedo usar tu opinión en mi web?",
     permisos: { sin_nombre: "Sí, sin nombre", con_nombre: "Sí, con mi nombre", no: "No, es solo para ti" },
     nombre: "Tu nombre",
@@ -234,6 +243,8 @@ export const OPINION_TEXTOS: Record<Idioma, Textos> = {
     palabra: "Definitu ekitaldia hitz bakarrean",
     mejora: "Zer hobetuko zenuke?",
     mejoraPrivada: "Hau nik bakarrik irakurtzen dut, ez da argitaratzen.",
+    contexto: "Zein ekitaldira etorri zinen?",
+    contextoAyuda: "Adibidez: herriko jaiak, urtebetetze bat, enpresa-ekitaldi bat, tailer bat… Gogoratzen baduzu non eta noiz izan zen, hobeto.",
     permiso: "Zure iritzia nire webgunean erabil dezaket?",
     permisos: { sin_nombre: "Bai, izenik gabe", con_nombre: "Bai, nire izenarekin", no: "Ez, zuretzat bakarrik da" },
     nombre: "Zure izena",
@@ -256,6 +267,28 @@ export const OPINION_TEXTOS: Record<Idioma, Textos> = {
     pie: { aviso: "Lege oharra", privacidad: "Pribatutasuna", cookies: "Cookieak" },
   },
 };
+
+// Variante genérica (tarjeta): quien llega no vino a un taller concreto, sino
+// que me vio en cualquier evento, solo o con sus hijos. Solo cambia lo que
+// habla de «participar» o de «el evento»; el resto es lo mismo. Texto en euskera
+// pendiente de repasar por Alain.
+const GENERICOS: Record<Idioma, Partial<Textos>> = {
+  es: {
+    nota: "¿Qué tal te pareció la magia?",
+    rol: "¿Quién la vio?",
+    roles: { familia: "Mis hijos o hijas (yo los acompañaba)", adulto: "Yo, por mi cuenta", ambos: "Mis hijos o hijas y yo" },
+    palabra: "Define lo que viste en una palabra",
+  },
+  eu: {
+    nota: "Zer iruditu zitzaizun magia?",
+    rol: "Nork ikusi zuen?",
+    roles: { familia: "Nire seme-alabek (ni haiekin nengoen)", adulto: "Nik, neure kabuz", ambos: "Nire seme-alabek eta nik" },
+    palabra: "Definitu ikusi zenuena hitz bakarrean",
+  },
+};
+
+export const textosDe = (idioma: Idioma, variante?: "generica"): Textos =>
+  variante === "generica" ? { ...OPINION_TEXTOS[idioma], ...GENERICOS[idioma] } : OPINION_TEXTOS[idioma];
 
 // --- Mail a las reservas -------------------------------------------------------
 // Un único correo por persona, sobre el evento al que vino. No apunta a nadie

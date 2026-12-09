@@ -61,6 +61,7 @@ export async function POST(req: Request) {
     texto_adulto: texto(b.textoAdulto, LIMITES.texto),
     palabra: texto(b.palabra, LIMITES.palabra),
     mejora_privada: texto(b.mejora, LIMITES.texto),
+    contexto: texto(b.contexto, 300),
     permiso,
     // El nombre solo se guarda si ha pedido que salga.
     nombre: permiso === "con_nombre" ? nombre : null,

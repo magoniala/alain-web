@@ -7,7 +7,7 @@ const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SE
 
 export const dynamic = "force-dynamic";
 
-const CAMPOS = "id, creado, actualizado, evento, origen, idioma, nota, texto_peques, texto_adulto, palabra, mejora_privada, permiso, nombre, email, terminado, estado, destacado, texto_editado, notas_internas";
+const CAMPOS = "id, creado, actualizado, evento, origen, idioma, nota, texto_peques, texto_adulto, palabra, mejora_privada, contexto, permiso, nombre, email, terminado, estado, destacado, texto_editado, notas_internas";
 
 // Opiniones de familias para /admin → Opiniones familias. Los filtros se
 // hacen en el navegador. La clave de cada fila no sale de aquí.
