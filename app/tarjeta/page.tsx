@@ -29,7 +29,7 @@ const T = {
     asunto: "Tengo un evento",
   },
   eu: {
-    titulo: "Nahi duzuna harritzeko jolas bat",
+    titulo: "Edozein harritzeko jolas bat",
     sub: "3 minutu baino gutxiagoko bideo batean ikasten da. Utzi zure posta eta hemen bertan agertuko da. Doan.",
     correo: "Zure posta elektronikoa",
     baimena: "Heldua naiz eta onartzen dut Alainen buletina jasotzea. Nahi dudanean utz diezaioket jasotzeari.",
@@ -91,6 +91,17 @@ export default function TarjetaPage() {
     setEstado("idle");
   }
 
+  // Visible siempre (antes y después del alta) pero discreta: no compite con el formulario.
+  const linea = (
+    <p style={{ fontSize: "0.9rem", color: "rgba(242,242,240,0.55)", marginTop: "2rem" }}>
+      {t.evento}{" "}
+      <a href={`mailto:info@alainzulaika.com?subject=${encodeURIComponent(t.asunto)}`} style={{ color: CYAN, textDecoration: "none" }}>
+        {t.escribeme}
+      </a>
+      {" · "}info@alainzulaika.com
+    </p>
+  );
+
   const cabecera = (
     <header style={{ padding: "1.75rem 2rem", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
       <p style={{ fontSize: "0.82rem", textTransform: "uppercase", letterSpacing: "0.35em", color: CYAN }}>Alain Zulaika</p>
@@ -134,17 +145,7 @@ export default function TarjetaPage() {
                 <p style={{ fontSize: "0.85rem", color: "rgba(242,242,240,0.4)", marginTop: "1rem" }}>{t.youtube}</p>
               </>
             )}
-            {/* Solo tras el alta: así no compite con el formulario de la newsletter. */}
-            <p style={{ fontSize: "0.9rem", color: "rgba(242,242,240,0.55)", marginTop: "2.5rem" }}>
-              {t.evento}{" "}
-              <a
-                href={`mailto:info@alainzulaika.com?subject=${encodeURIComponent(t.asunto)}`}
-                style={{ color: CYAN, textDecoration: "none" }}
-              >
-                {t.escribeme}
-              </a>
-              {" · "}info@alainzulaika.com
-            </p>
+            {linea}
           </>
         ) : (
           <>
@@ -177,6 +178,7 @@ export default function TarjetaPage() {
                 {estado === "sending" ? t.enviando : t.boton}
               </button>
             </form>
+            {linea}
           </>
         )}
       </section>
