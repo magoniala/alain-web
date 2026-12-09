@@ -23,7 +23,6 @@ const T = {
     hecho: "Aquí lo tienes.",
     hechoSin: "Listo, ya estás apuntado.",
     ver: "Ver el juego",
-    youtube: "Se abre en YouTube.",
     evento: "¿Tienes un evento?",
     escribeme: "Escríbeme",
     asunto: "Tengo un evento",
@@ -42,7 +41,6 @@ const T = {
     hecho: "Hemen duzu.",
     hechoSin: "Prest, apuntatuta zaude.",
     ver: "Ikusi jolasa",
-    youtube: "YouTuben irekitzen da.",
     evento: "Ekitaldiren bat duzu?",
     escribeme: "Idatzi iezadazu",
     asunto: "Ekitaldi bat dut",
@@ -91,6 +89,11 @@ export default function TarjetaPage() {
     setEstado("idle");
   }
 
+  // El vídeo se ve aquí mismo (no se saca a nadie de la web): sacamos el id de la URL de YouTube.
+  const idVideo = (u: string) => {
+    try { return new URL(u).searchParams.get("v") || ""; } catch { return ""; }
+  };
+
   // Visible siempre (antes y después del alta) pero discreta: no compite con el formulario.
   const linea = (
     <p style={{ fontSize: "0.9rem", color: "rgba(242,242,240,0.55)", marginTop: "2rem" }}>
@@ -132,18 +135,17 @@ export default function TarjetaPage() {
             <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3rem)", fontWeight: 500, letterSpacing: "-0.03em", lineHeight: 1.1, marginBottom: "2rem" }}>
               {regalo ? t.hecho : t.hechoSin}
             </h1>
-            {regalo && (
-              <>
-                <a
-                  href={regalo}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ display: "block", border: "1px solid rgba(242,242,240,0.3)", padding: "1rem", color: "#F2F2F0", textDecoration: "none", fontSize: "0.95rem", letterSpacing: "0.06em" }}
-                >
-                  {t.ver}
-                </a>
-                <p style={{ fontSize: "0.85rem", color: "rgba(242,242,240,0.4)", marginTop: "1rem" }}>{t.youtube}</p>
-              </>
+            {regalo && idVideo(regalo) && (
+              <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", background: "#000" }}>
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${idVideo(regalo)}?rel=0&modestbranding=1&playsinline=1`}
+                  title={t.ver}
+                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+                />
+              </div>
             )}
             {linea}
           </>
