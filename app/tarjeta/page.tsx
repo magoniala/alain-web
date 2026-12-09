@@ -10,8 +10,8 @@ type Idioma = "es" | "eu";
 
 const T = {
   es: {
-    titulo: "Un juego para sorprender en casa",
-    sub: "Deja tu correo y el juego aparece aquí mismo. Gratis.",
+    titulo: "Un juego para sorprender a quien quieras",
+    sub: "Se aprende en un vídeo de menos de 3 minutos. Deja tu correo y aparece aquí mismo. Gratis.",
     correo: "Tu correo electrónico",
     baimena: "Soy una persona adulta y acepto recibir el boletín de Alain. Puedo darme de baja cuando quiera.",
     privacidad: "Privacidad",
@@ -24,10 +24,13 @@ const T = {
     hechoSin: "Listo, ya estás apuntado.",
     ver: "Ver el juego",
     youtube: "Se abre en YouTube.",
+    evento: "¿Tienes un evento?",
+    escribeme: "Escríbeme",
+    asunto: "Tengo un evento",
   },
   eu: {
-    titulo: "Etxean harritzeko jolas bat",
-    sub: "Utzi zure posta eta jolasa hemen bertan agertuko da. Doan.",
+    titulo: "Nahi duzuna harritzeko jolas bat",
+    sub: "3 minutu baino gutxiagoko bideo batean ikasten da. Utzi zure posta eta hemen bertan agertuko da. Doan.",
     correo: "Zure posta elektronikoa",
     baimena: "Heldua naiz eta onartzen dut Alainen buletina jasotzea. Nahi dudanean utz diezaioket jasotzeari.",
     privacidad: "Pribatutasuna",
@@ -40,6 +43,9 @@ const T = {
     hechoSin: "Prest, apuntatuta zaude.",
     ver: "Ikusi jolasa",
     youtube: "YouTuben irekitzen da.",
+    evento: "Ekitaldiren bat duzu?",
+    escribeme: "Idatzi iezadazu",
+    asunto: "Ekitaldi bat dut",
   },
 } as const;
 
@@ -128,6 +134,17 @@ export default function TarjetaPage() {
                 <p style={{ fontSize: "0.85rem", color: "rgba(242,242,240,0.4)", marginTop: "1rem" }}>{t.youtube}</p>
               </>
             )}
+            {/* Solo tras el alta: así no compite con el formulario de la newsletter. */}
+            <p style={{ fontSize: "0.9rem", color: "rgba(242,242,240,0.55)", marginTop: "2.5rem" }}>
+              {t.evento}{" "}
+              <a
+                href={`mailto:info@alainzulaika.com?subject=${encodeURIComponent(t.asunto)}`}
+                style={{ color: CYAN, textDecoration: "none" }}
+              >
+                {t.escribeme}
+              </a>
+              {" · "}info@alainzulaika.com
+            </p>
           </>
         ) : (
           <>
