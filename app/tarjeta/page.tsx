@@ -23,6 +23,9 @@ const T = {
     hecho: "Aquí lo tienes.",
     hechoSin: "Listo, ya estás apuntado.",
     ver: "Ver el juego",
+    opTitulo: "¿Me has visto hacer magia en directo?",
+    opTexto: "Cuéntame qué tal. Así otras personas sabrán cómo trabajo.",
+    opBoton: "Dejar mi opinión",
     evento: "¿Tienes un evento?",
     escribeme: "Escríbeme",
     asunto: "Tengo un evento",
@@ -41,6 +44,9 @@ const T = {
     hecho: "Hemen duzu.",
     hechoSin: "Prest, apuntatuta zaude.",
     ver: "Ikusi jolasa",
+    opTitulo: "Zuzenean ikusi nauzu magia egiten?",
+    opTexto: "Kontatu zer iruditu zaizun. Besteek ere jakin dezaten nola lan egiten dudan.",
+    opBoton: "Utzi nire iritzia",
     evento: "Ekitaldiren bat duzu?",
     escribeme: "Idatzi iezadazu",
     asunto: "Ekitaldi bat dut",
@@ -145,6 +151,18 @@ export default function TarjetaPage() {
                   referrerPolicy="strict-origin-when-cross-origin"
                   style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
                 />
+              </div>
+            )}
+            {regalo && (
+              <div style={{ marginTop: "2.5rem", border: "1px solid rgba(242,242,240,0.16)", background: "rgba(242,242,240,0.025)", padding: "1.75rem", textAlign: "left" }}>
+                <p style={{ fontSize: "1.1rem", fontWeight: 500, marginBottom: "0.5rem" }}>{t.opTitulo}</p>
+                <p style={{ fontSize: "0.95rem", lineHeight: 1.7, color: "rgba(242,242,240,0.65)", marginBottom: "1.25rem" }}>{t.opTexto}</p>
+                <a
+                  href={`/opinion/tarjeta?e=gracias&l=${idioma}`}
+                  style={{ display: "block", textAlign: "center", border: "1px solid rgba(242,242,240,0.3)", padding: "0.9rem", color: "#F2F2F0", textDecoration: "none", fontSize: "0.95rem", letterSpacing: "0.06em" }}
+                >
+                  {t.opBoton}
+                </a>
               </div>
             )}
             {linea}

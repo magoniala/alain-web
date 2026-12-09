@@ -83,6 +83,20 @@ export const EVENTOS: Record<string, EventoOpinion> = {
       },
     },
   },
+  // Tarjeta de magia para adultos (9-12-2026): quien viene del QR de /tarjeta
+  // y me ha visto en directo deja aquí su opinión. Sin reservas ni mail: el
+  // enlace sale solo en la pantalla del regalo de /tarjeta. El mail no se usa;
+  // está porque el tipo lo pide.
+  tarjeta: {
+    clave: "tarjeta",
+    nombre: "Alain Zulaika · magia en directo",
+    ruta: "/opinion/tarjeta",
+    envioRealAbierto: false,
+    mail: {
+      es: { asunto: "¿Qué tal la magia?", gracias: "Soy Alain, el mago.", motivo: "Te escribo porque dejaste tu correo con mi tarjeta" },
+      eu: { asunto: "Zer moduz magia?", gracias: "Alain naiz, magoa.", motivo: "Nire txartelarekin zure posta utzi zenuelako idazten dizut" },
+    },
+  },
   "haurtxokoak-irun": {
     clave: "haurtxokoak-irun",
     nombre: "Haurtxokoak Irun 2026",
