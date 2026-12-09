@@ -99,9 +99,6 @@ const cronPreventa = cronometrar("cronPreventa", cronPreventaOrig);
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-// Cada cuántas franjas de 30 min se leen los otros buzones y se procesa el correo del panel.
-const CADA_N_PASADAS = 3;
-
 function desdeCron(req: Request) {
   const auth = req.headers.get("authorization");
   return !!process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`;
@@ -180,16 +177,25 @@ async function ejecutarSinCierre(req: Request) {
   const pushMagia = await notificarTareasMagia().catch(() => ({ avisos: 0, tareas: 0 }));
   const pushLeads = await notificarTareasLeads().catch(() => ({ avisos: 0, tareas: 0 }));
 
-  // Bandeja general (otros buzones: newsletter@, entrenatzaile@, niala.es) y correo en el panel: solo 1 de
-  // cada CADA_N_PASADAS pasadas (franjas de 30 min; con el cron cada 30 min, una vez cada 90) y con topes
-  // que acaban antes del segundo ~40. Lo que no se lea ahora se recoge en la franja siguiente (el buzón
-  // no pierde nada: solo cabeceras y cuerpos por leer). Desde el panel, siempre.
-  const tocaCorreo = panel || Math.floor(Date.now() / 1800000) % CADA_N_PASADAS === 0;
-  const correoOtros =
-    tocaCorreo && Date.now() - inicio < 30000 ? await leerBuzonesExtra({ presupuestoMs: Math.min(8000, 38000 - (Date.now() - inicio)) }).catch(() => null) : null;
-  const correoPanel =
-    tocaCorreo && Date.now() - inicio < 32000 ? await procesarCorreo({ presupuestoMs: Math.max(0, Math.min(8000, 40000 - (Date.now() - inicio))) }).catch((e) => ({ error: (e as Error).message })) : null;
-  if (!tocaCorreo) console.log("[charlas-cron] correo (otros buzones + panel) saltado: no toca en esta franja");
+  // Bandeja general (otros buzones: newsletter@, entrenatzaile@, niala.es) y correo en el panel: desde el 9-12-2026 los
+  // lee y clasifica su propio cron (/api/charlas/correo-cron, cada 30 min, 60 s de función propios). Aquí ya no corren
+  // en las pasadas del cron. Solo se mantienen para el botón «Leer buzón ahora» del panel, igual que antes (8 s cada
+  // paso), y con el cierre del cron del correo para no coincidir con él.
+  let correoOtros = null;
+  let correoPanel = null;
+  if (panel) {
+    const cierreCorreo = await tomarCierre(60, "cron_cierre_correo");
+    if (cierreCorreo) {
+      try {
+        correoOtros = await leerBuzonesExtra({ presupuestoMs: Math.min(8000, 38000 - (Date.now() - inicio)) }).catch(() => null);
+        correoPanel = await procesarCorreo({ presupuestoMs: Math.max(0, Math.min(8000, 40000 - (Date.now() - inicio))) }).catch((e) => ({ error: (e as Error).message }));
+      } finally {
+        await soltarCierre(cierreCorreo, "cron_cierre_correo").catch(() => null);
+      }
+    } else {
+      console.log("[charlas-cron] correo del botón saltado: el cron del correo está trabajando");
+    }
+  }
 
   // Fase 3 (Mail 1 automático) y carril de magia comparten lo que queda de
   // ventana. Para que ninguno se quede siempre sin tiempo, van alternando el

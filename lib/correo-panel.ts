@@ -322,7 +322,14 @@ export async function lineaRegistro(centroId: string, canal: string, texto: stri
   await sb.from("charlas_interacciones").insert({ centro_id: centroId, fecha, canal, texto, orden, origen: "panel" });
 }
 
-export async function procesarCorreo(opciones: { presupuestoMs: number; ia?: boolean }): Promise<ResumenPasada | null> {
+/**
+ * Opciones añadidas el 9-dic-2026 para el cron propio del correo (/api/charlas/correo-cron); sin ellas todo funciona como antes:
+ *  - masAntiguoPrimero: el lote empieza por lo más antiguo sin procesar (por defecto, lo más nuevo).
+ *  - omitirIds: ids que no se vuelven a coger en esta ejecución. El propio procesarCorreo añade los que acaba con tipo y los que
+ *    no ha podido leer, así los lotes seguidos avanzan en vez de repetir las mismas filas.
+ *  - sinMantenimiento: salta la retención y el cierre por Enviados (se hacen solo en el último lote).
+ */
+export async function procesarCorreo(opciones: { presupuestoMs: number; ia?: boolean; masAntiguoPrimero?: boolean; omitirIds?: Set<string>; sinMantenimiento?: boolean }): Promise<ResumenPasada | null> {
   const inicio = Date.now();
   const hasta = inicio + opciones.presupuestoMs;
   const sb = supabaseCharlas();
@@ -330,15 +337,15 @@ export async function procesarCorreo(opciones: { presupuestoMs: number; ia?: boo
   try {
     const dias = Number(await configValor("correo_panel_dias", 7));
     const desde = new Date(Date.now() - dias * 86400000).toISOString();
-    const { data, error } = await sb
+    let consulta = sb
       .from("correo_entrada")
       .select("id,buzon,carpeta,uid,message_id,in_reply_to,referencias,de,de_nombre,dominio,para,asunto,fecha,masivo,tratamiento,categoria,clasificado_por,via,via_ref,estado,texto,tipo,etiquetas,procesado_en")
       .eq("direccion", "entrante")
       .neq("estado", "cerrado")
       .is("procesado_en", null)
-      .gte("fecha", desde)
-      .order("fecha", { ascending: false })
-      .limit(30);
+      .gte("fecha", desde);
+    if (opciones.omitirIds?.size) consulta = consulta.not("id", "in", `(${[...opciones.omitirIds].join(",")})`);
+    const { data, error } = await consulta.order("fecha", { ascending: !!opciones.masAntiguoPrimero }).limit(30);
     if (error) return null; // SQL sin ejecutar: se queda en silencio
     const filas = (data ?? []) as FilaCorreo[];
 
@@ -362,7 +369,10 @@ export async function procesarCorreo(opciones: { presupuestoMs: number; ia?: boo
       const completo = f.texto ?? deVias.get(f.message_id) ?? deImap.get(f.id) ?? null;
       const debiaLeerse = necesita(f);
       // Si había que leerlo y no se ha podido traer, se reintenta en la pasada siguiente.
-      if (debiaLeerse && completo == null) continue;
+      if (debiaLeerse && completo == null) {
+        opciones.omitirIds?.add(f.id);
+        continue;
+      }
       const texto = completo ? quitarCita(completo).slice(0, 8000) : "";
       const cambios: Record<string, unknown> = { procesado_en: new Date().toISOString() };
       if (completo != null && !f.texto) {
@@ -418,10 +428,15 @@ export async function procesarCorreo(opciones: { presupuestoMs: number; ia?: boo
       cambios.tipo = tipo;
       cambios.etiquetas = [...etiquetas];
       const { error: e2 } = await sb.from("correo_entrada").update(cambios).eq("id", f.id);
-      if (!e2) res.procesadas++;
+      if (!e2) {
+        res.procesadas++;
+        if (tipo != null) opciones.omitirIds?.add(f.id);
+      }
     }
     // Lo que se queda sin tipo por falta de IA (tope o red) se reintenta: procesado_en vuelve a null.
     await sb.from("correo_entrada").update({ procesado_en: null }).is("tipo", null).not("procesado_en", "is", null).neq("estado", "cerrado").gte("fecha", desde).neq("categoria", "ruido");
+
+    if (opciones.sinMantenimiento) return res;
 
     // 3) Retención (Arquitectura v4 §3): «solo fecha» 30 días, «completo» 180.
     const d30 = new Date(Date.now() - 30 * 86400000).toISOString();
@@ -437,6 +452,20 @@ export async function procesarCorreo(opciones: { presupuestoMs: number; ia?: boo
     res.error = (e as Error).message;
     return res;
   }
+}
+
+/** Cuántos correos entrantes siguen sin procesar (solo cuenta; no cambia nada). Para los logs del cron del correo. */
+export async function contarPendientesCorreo(): Promise<number | null> {
+  const dias = Number(await configValor("correo_panel_dias", 7));
+  const desde = new Date(Date.now() - dias * 86400000).toISOString();
+  const { count, error } = await supabaseCharlas()
+    .from("correo_entrada")
+    .select("id", { count: "exact", head: true })
+    .eq("direccion", "entrante")
+    .neq("estado", "cerrado")
+    .is("procesado_en", null)
+    .gte("fecha", desde);
+  return error ? null : count ?? 0;
 }
 
 /** Cierra las tarjetas cuyo correo ya tiene respuesta de Alain en Enviados (solo cabeceras; nunca marca nada). */

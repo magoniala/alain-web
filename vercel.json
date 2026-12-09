@@ -1,1 +1,8 @@
-{}
+{
+  "crons": [
+    {
+      "path": "/api/charlas/correo-cron",
+      "schedule": "15,45 4-19 * * *"
+    }
+  ]
+}

@@ -11,25 +11,26 @@ import { supabaseCharlas } from "@/lib/charlas";
 
 const CLAVE = "cron_cierre";
 
-export async function tomarCierre(segundos = 100): Promise<string | null> {
+// `clave`: cada cron con su propio cierre (9-dic-2026: el cron del correo no debe saltarse por el de charlas).
+export async function tomarCierre(segundos = 100, clave: string = CLAVE): Promise<string | null> {
   const sb = supabaseCharlas();
   const token = crypto.randomUUID();
-  await sb.from("charlas_config").upsert({ clave: CLAVE, valor: { hasta: "1970-01-01T00:00:00Z", token: null } }, { onConflict: "clave", ignoreDuplicates: true });
+  await sb.from("charlas_config").upsert({ clave, valor: { hasta: "1970-01-01T00:00:00Z", token: null } }, { onConflict: "clave", ignoreDuplicates: true });
   const { data, error } = await sb
     .from("charlas_config")
     .update({ valor: { hasta: new Date(Date.now() + segundos * 1000).toISOString(), token } })
-    .eq("clave", CLAVE)
+    .eq("clave", clave)
     .lt("valor->>hasta", new Date().toISOString())
     .select("clave");
   if (error) return token; // ante un fallo del propio cierre, no se bloquea el cron
   return data && data.length ? token : null;
 }
 
-export async function soltarCierre(token: string): Promise<void> {
+export async function soltarCierre(token: string, clave: string = CLAVE): Promise<void> {
   await supabaseCharlas()
     .from("charlas_config")
     .update({ valor: { hasta: "1970-01-01T00:00:00Z", token: null } })
-    .eq("clave", CLAVE)
+    .eq("clave", clave)
     .eq("valor->>token", token);
 }
 
