@@ -58,6 +58,12 @@ const seccion: React.CSSProperties = { padding: "3.2rem 0" };
 const tarjeta: React.CSSProperties = { border: `1px solid ${K.borde}`, background: K.caja, borderRadius: 16, padding: "1.25rem 1.2rem" };
 const boton: React.CSSProperties = { display: "inline-block", background: K.cyan, color: K.bg, borderRadius: 999, padding: "1rem 2rem", fontWeight: 600, fontSize: "1.05rem", textDecoration: "none" };
 
+function FotoGrande({ alt }: { alt: string }) {
+  if (!MEDIA.fotoGrande) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={MEDIA.fotoGrande} alt={alt} width={1200} height={1500} loading="lazy" style={{ width: "100%", maxWidth: 300, height: "auto", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 16, border: `1px solid ${K.borde}`, flexShrink: 0 }} />;
+}
+
 function Foto({ alt, tam }: { alt: string; tam: number }) {
   if (!MEDIA.foto) return null;
   // eslint-disable-next-line @next/next/no-img-element
@@ -112,10 +118,10 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
         <Llamada />
       </section>
 
-      {/* Vídeo (solo si hay) */}
+      {/* Vídeo vertical (Short), solo si hay */}
       {MEDIA.videoYoutube && (
-        <section style={{ ...ancho, paddingBottom: "2rem" }}>
-          <div style={{ position: "relative", paddingTop: "56.25%", borderRadius: 16, overflow: "hidden", border: `1px solid ${K.borde}` }}>
+        <section style={{ ...ancho, paddingBottom: "2rem", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+          <div style={{ position: "relative", width: "100%", maxWidth: 320, paddingTop: "177.78%", borderRadius: 16, overflow: "hidden", border: `1px solid ${K.borde}` }}>
             <iframe
               src={`https://www.youtube-nocookie.com/embed/${MEDIA.videoYoutube}?rel=0&modestbranding=1&playsinline=1`}
               title={c.videoPie}
@@ -124,7 +130,7 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
               style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
             />
           </div>
-          <p style={{ ...p, fontSize: "0.9rem", marginTop: "0.7rem" }}>{c.videoPie}</p>
+          <p style={{ ...p, fontSize: "0.9rem", marginTop: "0.7rem", maxWidth: 420 }}>{c.videoPie}</p>
         </section>
       )}
 
@@ -184,7 +190,7 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
       <section style={{ ...ancho, ...seccion, paddingTop: 0 }}>
         <h2 style={h2}>{c.quien.titulo}</h2>
         <div style={{ display: "flex", gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <Foto alt={c.fotoAlt} tam={120} />
+          <FotoGrande alt={c.fotoAlt} />
           <div style={{ flex: "1 1 320px" }}>
             {c.quien.parrafos.map((x) => <p key={x} style={p}>{x}</p>)}
           </div>

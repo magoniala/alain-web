@@ -11,10 +11,12 @@ import type { Idioma } from "@/lib/clases-magia-reglas";
 
 /** Vídeo y foto de la página. Vacíos = no se enseñan. */
 export const MEDIA = {
-  /** Id de YouTube del vídeo de la alumna de los talleres (hay permiso de la familia). */
-  videoYoutube: "",
-  /** Ruta en public/ de una foto de Alain (p. ej. "/clases-magia/alain.jpg"). */
-  foto: "",
+  /** Id del Short de YouTube de la alumna de los talleres, en vertical (hay permiso de la familia). */
+  videoYoutube: "Tpj8R-o77x0",
+  /** Foto redonda de Alain (cabecera de la portada). */
+  foto: "/clases-magia/alain-avatar.jpg",
+  /** Foto de Alain dando un taller, niños de espaldas (sección «Quién da las clases»). */
+  fotoGrande: "/clases-magia/alain-taller.jpg",
 };
 
 interface Seccion {
@@ -92,7 +94,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     notaPreventa: "Preventa hasta el 20 de diciembre. El lunes 21 se confirma el grupo; si no llegamos a 4, se devuelve todo el dinero.",
     notaConfirmado: "Grupo confirmado: las clases se hacen. Inscripciones hasta el 4 de enero o hasta llenar las 8 plazas.",
     videoPie: "Una alumna de mis talleres, con 9 años, haciendo en casa uno de los juegos que aprendió.",
-    fotoAlt: "Alain Zulaika, el mago Niala",
+    fotoAlt: "Alain Zulaika, el mago Niala, enseñando magia a un grupo de peques",
     lleva: {
       titulo: "Qué se lleva",
       items: [
@@ -106,9 +108,9 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     historia: {
       titulo: "Por qué lo hago así",
       parrafos: [
-        "De chaval, cada semana cogía el tren a Bilbao para ir a clase de magia. Hora y media de ida. Éramos un grupito de entre 4 y 10, más el profesor: veíamos juegos, aprendíamos teoría y de una semana a otra practicábamos para volver con algo nuevo.",
+        "Con 14 años, cada semana cogía el tren a Bilbao para ir a Fábrica de Magos, una escuela de magia que había entonces. Hora y media de ida. Éramos un grupito de entre 4 y 10, más el profesor: veíamos juegos, aprendíamos teoría y de una semana a otra practicábamos para volver con algo nuevo.",
         "Siempre nos alargábamos. A esa hora ya no había trenes de vuelta, así que mi padre venía en coche a buscarme y llegábamos tarde a casa. Cada semana.",
-        "Hasta entonces había aprendido solo, con libros y YouTube. En aquel grupo, en un año, aprendí un montón y compartí todavía más.",
+        "Hasta entonces había aprendido solo, con libros y YouTube. En aquel grupo aprendí un montón y compartí todavía más.",
         "Eso es lo que quiero para tu peque, pero sin tren y sin coche: un grupo pequeño, un mago que le mira las manos y una semana para practicar entre clase y clase. Desde el salón de casa.",
       ],
     },
@@ -236,7 +238,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     notaPreventa: "Aurre-salmenta abenduaren 20ra arte. Abenduaren 21ean, astelehenean, taldea berretsiko da; 4ra iristen ez bagara, dirua osorik itzuliko da.",
     notaConfirmado: "Taldea berretsita dago: klaseak egingo dira. Izen-emateak urtarrilaren 4ra arte, edo 8 plazak bete arte.",
     videoPie: "Nire tailerretako ikasle bat, 9 urterekin, etxean ikasitako jolasetako bat egiten.",
-    fotoAlt: "Alain Zulaika, Niala magoa",
+    fotoAlt: "Alain Zulaika, Niala magoa, haur talde bati magia irakasten",
     lleva: {
       titulo: "Zer eramango du",
       items: [
@@ -250,9 +252,9 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     historia: {
       titulo: "Zergatik egiten dudan horrela",
       parrafos: [
-        "Gaztetan, astero trena hartzen nuen Bilbora, magia-klasera joateko. Ordu eta erdi joaterako. 4 eta 10 lagun arteko taldetxo bat ginen, gehi irakaslea: jolasak ikusten genituen, teoria ikasten genuen eta aste batetik bestera praktikatzen genuen, zerbait berriarekin itzultzeko.",
+        "14 urterekin, astero trena hartzen nuen Bilbora, Fábrica de Magos magia-eskolara joateko, orduan zegoen eskola batera. Ordu eta erdi joaterako. 4 eta 10 lagun arteko taldetxo bat ginen, gehi irakaslea: jolasak ikusten genituen, teoria ikasten genuen eta aste batetik bestera praktikatzen genuen, zerbait berriarekin itzultzeko.",
         "Beti luzatzen ginen. Ordu horretan ez zegoen trenik bueltatzeko, eta aita autoz etortzen zen ni jasotzera; berandu iristen ginen etxera. Astero.",
-        "Ordura arte bakarrik ikasi nuen, liburuekin eta YouTuberekin. Talde hartan, urte batean, pila bat ikasi nuen, eta are gehiago partekatu.",
+        "Ordura arte bakarrik ikasi nuen, liburuekin eta YouTuberekin. Talde hartan pila bat ikasi nuen, eta are gehiago partekatu.",
         "Hori bera nahi dut zure txikiarentzat, baina trenik eta autorik gabe: talde txiki bat, eskuei begiratzen dion mago bat eta klase batetik bestera praktikatzeko aste bat. Etxeko egongelatik.",
       ],
     },
