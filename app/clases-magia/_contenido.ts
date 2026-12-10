@@ -108,7 +108,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     historia: {
       titulo: "Por qué lo hago así",
       parrafos: [
-        "Con 14 años, cada semana cogía el tren a Bilbao para ir a Fábrica de Magos, una escuela de magia que había entonces. Hora y media de ida. Éramos un grupito de entre 4 y 10, más el profesor: veíamos juegos, aprendíamos teoría y de una semana a otra practicábamos para volver con algo nuevo.",
+        "Con 14 años, cada miércoles cogía el tren a Bilbao para ir a Fábrica de Magos, una escuela de magia que había entonces. Hora y media de ida. Éramos un grupito de entre 4 y 10, más el profesor: veíamos juegos, aprendíamos teoría y de una semana a otra practicábamos para volver con algo nuevo.",
         "Siempre nos alargábamos. A esa hora ya no había trenes de vuelta, así que mi padre venía en coche a buscarme y llegábamos tarde a casa. Cada semana.",
         "Hasta entonces había aprendido solo, con libros y YouTube. En aquel grupo aprendí un montón y compartí todavía más.",
         "Eso es lo que quiero para tu peque, pero sin tren y sin coche: un grupo pequeño, un mago que le mira las manos y una semana para practicar entre clase y clase. Desde el salón de casa.",
@@ -252,7 +252,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     historia: {
       titulo: "Zergatik egiten dudan horrela",
       parrafos: [
-        "14 urterekin, astero trena hartzen nuen Bilbora, Fábrica de Magos magia-eskolara joateko, orduan zegoen eskola batera. Ordu eta erdi joaterako. 4 eta 10 lagun arteko taldetxo bat ginen, gehi irakaslea: jolasak ikusten genituen, teoria ikasten genuen eta aste batetik bestera praktikatzen genuen, zerbait berriarekin itzultzeko.",
+        "14 urterekin, asteazkenero trena hartzen nuen Bilbora, Fábrica de Magos magia-eskolara joateko, orduan zegoen eskola batera. Ordu eta erdi joaterako. 4 eta 10 lagun arteko taldetxo bat ginen, gehi irakaslea: jolasak ikusten genituen, teoria ikasten genuen eta aste batetik bestera praktikatzen genuen, zerbait berriarekin itzultzeko.",
         "Beti luzatzen ginen. Ordu horretan ez zegoen trenik bueltatzeko, eta aita autoz etortzen zen ni jasotzera; berandu iristen ginen etxera. Astero.",
         "Ordura arte bakarrik ikasi nuen, liburuekin eta YouTuberekin. Talde hartan pila bat ikasi nuen, eta are gehiago partekatu.",
         "Hori bera nahi dut zure txikiarentzat, baina trenik eta autorik gabe: talde txiki bat, eskuei begiratzen dion mago bat eta klase batetik bestera praktikatzeko aste bat. Etxeko egongelatik.",
