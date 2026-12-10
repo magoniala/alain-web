@@ -13,9 +13,10 @@
 import Link from "next/link";
 import { CONTENIDO, MEDIA } from "./_contenido";
 import CompraForm from "./CompraForm";
+import Revelar from "./Revelar";
 import { inscripcion, leerConfig, situacionPublica } from "@/lib/clases-magia";
 import { CLAVE_GRUPO_CONFIRMADO, PLAZAS_MAX, vigente, type Idioma } from "@/lib/clases-magia-reglas";
-import { BOTON_PAGO, FECHAS_TEXTO, infoPrevia, precioVisible } from "@/lib/clases-magia-textos";
+import { BOTON_PAGO, infoPrevia, precioVisible } from "@/lib/clases-magia-textos";
 
 export const dynamic = "force-dynamic";
 
@@ -58,12 +59,17 @@ const p: React.CSSProperties = { fontSize: "1.05rem", lineHeight: 1.75, color: K
 const seccion: React.CSSProperties = { padding: "3.4rem 0" };
 const tarjeta: React.CSSProperties = { border: `1px solid ${K.borde}`, background: K.caja, borderRadius: 16, padding: "1.25rem 1.2rem" };
 const boton: React.CSSProperties = { display: "inline-block", background: K.cyan, color: K.bg, borderRadius: 999, padding: "1rem 2rem", fontWeight: 600, fontSize: "1.05rem", textDecoration: "none" };
+// Las cuatro clases (mismas fechas que FECHAS_TEXTO en lib/clases-magia-textos.ts).
+const FICHAS: Record<Idioma, { sem: string; dia: number; mes: string }[]> = {
+  es: [{ sem: "miércoles", dia: 13, mes: "enero" }, { sem: "miércoles", dia: 20, mes: "enero" }, { sem: "miércoles", dia: 27, mes: "enero" }, { sem: "miércoles", dia: 3, mes: "febrero" }],
+  eu: [{ sem: "asteazkena", dia: 13, mes: "urtarrila" }, { sem: "asteazkena", dia: 20, mes: "urtarrila" }, { sem: "asteazkena", dia: 27, mes: "urtarrila" }, { sem: "asteazkena", dia: 3, mes: "otsaila" }],
+};
 const numeral: React.CSSProperties = { fontFamily: serif, color: K.cyan, fontSize: "2.6rem", lineHeight: 1, fontWeight: 400 };
 
 function Foto({ alt, tam }: { alt: string; tam: number }) {
   if (!MEDIA.foto) return null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={MEDIA.foto} alt={alt} width={tam} height={tam} style={{ width: tam, height: tam, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />;
+  return <img src={MEDIA.foto} alt={alt} width={tam} height={tam} style={{ width: tam, height: tam, borderRadius: "50%", objectFit: "cover", flexShrink: 0, background: "#000", border: `1px solid ${K.borde}` }} />;
 }
 
 function FotoGrande({ alt }: { alt: string }) {
@@ -79,11 +85,10 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
   const cfg = (await leerConfig().catch(() => ({}))) as Record<string, string>;
   const confirmado = !!cfg[CLAVE_GRUPO_CONFIRMADO];
   const abierta = estado === "abierta";
-  const fechas = FECHAS_TEXTO[idioma].larga;
-  const pasos = confirmado ? c.pasos.itemsConfirmado : c.pasos.items;
+    const pasos = confirmado ? c.pasos.itemsConfirmado : c.pasos.items;
   const textoEstado = c.estado[estado as keyof typeof c.estado];
 
-  const Llamada = ({ centrado = false }: { centrado?: boolean }) =>
+  const llamada = (centrado = false) =>
     abierta ? (
       <div style={{ textAlign: centrado ? "center" : "left" }}>
         <p style={{ fontFamily: serif, fontSize: "2.4rem", margin: 0, lineHeight: 1 }}>
@@ -100,15 +105,14 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
 
   return (
     <Marco idioma={idioma} sub="">
+      <noscript><style>{".cm-rev{opacity:1!important;transform:none!important}"}</style></noscript>
       {/* Portada */}
       <section style={{ ...ancho, padding: "2rem 1.25rem 3.4rem" }}>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2.4rem 2.6rem" }}>
-          <div style={{ flex: "1 1 400px", minWidth: 0 }}>
         <p style={{ fontSize: "0.8rem", letterSpacing: "0.14em", textTransform: "uppercase", color: K.cyan, marginBottom: "1.1rem" }}>{c.etiqueta}</p>
-        <h1 style={{ fontFamily: serif, fontSize: "clamp(2.7rem,9vw,4.6rem)", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.02, marginBottom: "1.3rem" }}>{c.h1}</h1>
-        <p style={{ ...p, fontSize: "1.2rem", color: K.fg, maxWidth: 600 }}>{c.entradilla}</p>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "1.3rem 0 2.2rem" }}>
-          <Foto alt={c.fotoAlt} tam={46} />
+        <h1 style={{ fontFamily: serif, fontSize: "clamp(2.7rem,9vw,4.6rem)", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.02, marginBottom: "1.3rem", maxWidth: 640 }}>{c.h1}</h1>
+        <p style={{ ...p, fontSize: "1.2rem", color: K.fg, maxWidth: 620 }}>{c.entradilla}</p>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "1.4rem 0 2.2rem" }}>
+          <Foto alt={c.manoAlt} tam={64} />
           <p style={{ ...p, margin: 0, fontSize: "0.95rem" }}>{c.firma}</p>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: "1.2rem 1.6rem", marginBottom: "2.4rem" }}>
@@ -119,19 +123,7 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
             </div>
           ))}
         </div>
-        <Llamada />
-          </div>
-          {MEDIA.manoVertical && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={MEDIA.manoVertical}
-              alt={c.manoAlt}
-              width={900}
-              height={1125}
-              style={{ flex: "0 1 280px", width: "100%", maxWidth: 280, height: "auto", margin: "0 auto", mixBlendMode: "lighten" }}
-            />
-          )}
-        </div>
+        {llamada()}
       </section>
 
       {/* Vídeo vertical (Short), solo si hay */}
@@ -154,15 +146,15 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
       {/* Qué se lleva */}
       <section style={{ ...ancho, ...seccion }}>
         <h2 style={h2}>{c.lleva.titulo}</h2>
-        {c.lleva.items.map((x) => (
-          <div key={x.titulo} style={{ display: "grid", gridTemplateColumns: "76px 1fr", gap: "0.4rem 1rem", borderTop: `1px solid ${K.borde}`, padding: "1.4rem 0" }}>
-            <span style={numeral}>{x.num}</span>
-            <div>
-              <p style={{ margin: "0 0 0.4rem", fontWeight: 600, fontSize: "1.12rem" }}>{x.titulo}</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(290px,1fr))", gap: "2.2rem 2.4rem", marginBottom: "2rem" }}>
+          {c.lleva.items.map((x, i) => (
+            <Revelar key={x.titulo} retraso={i * 140}>
+              <span style={numeral}>{x.num}</span>
+              <p style={{ margin: "0.7rem 0 0.4rem", fontWeight: 600, fontSize: "1.12rem" }}>{x.titulo}</p>
               <p style={{ ...p, margin: 0, fontSize: "1rem", lineHeight: 1.65 }}>{x.texto}</p>
-            </div>
-          </div>
-        ))}
+            </Revelar>
+          ))}
+        </div>
         <p style={{ ...p, fontSize: "0.95rem", borderTop: `1px solid ${K.borde}`, paddingTop: "1.2rem", marginBottom: 0 }}>{c.lleva.nota}</p>
       </section>
 
@@ -173,7 +165,7 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
           {c.historia.parrafos.map((x, i) => (
             <p key={x} style={{ ...p, color: i === c.historia.parrafos.length - 1 ? K.fg : K.tenue, fontSize: "1.1rem" }}>{x}</p>
           ))}
-          <blockquote style={{ margin: "2.4rem 0 0", padding: 0 }}>
+          <blockquote style={{ margin: "2.6rem 0 0", padding: "1.5rem 1.4rem 1.5rem 1.6rem", background: K.caja, borderLeft: `3px solid ${K.cyan}`, borderRadius: "0 14px 14px 0" }}>
             <p style={{ margin: 0, fontFamily: serif, fontStyle: "italic", fontSize: "1.7rem", lineHeight: 1.3, color: K.fg }}>{c.cita.texto}</p>
             {c.cita.traduccion && <p style={{ ...p, margin: "0.4rem 0 0", fontSize: "0.95rem", fontStyle: "italic" }}>{c.cita.traduccion}</p>}
             <p style={{ ...p, margin: "1rem 0 0", fontSize: "1rem" }}>{c.cita.contexto}</p>
@@ -193,9 +185,16 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
             </div>
           </div>
         ))}
-        <p style={{ ...p, color: K.fg, borderTop: `1px solid ${K.borde}`, paddingTop: "1.3rem", marginBottom: "0.8rem" }}>{c.pasos.fechas}</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: "0.5rem 1.6rem" }}>
-          {fechas.map((f) => <p key={f} style={{ margin: 0, fontSize: "1rem" }}>{f}</p>)}
+        <p style={{ ...p, color: K.fg, borderTop: `1px solid ${K.borde}`, paddingTop: "1.3rem", marginBottom: "0.9rem" }}>{c.pasos.fechas}</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(118px,1fr))", gap: 10 }}>
+          {FICHAS[idioma].map((f) => (
+            <div key={f.dia} style={{ border: `1px solid ${K.borde}`, borderRadius: 12, padding: "0.9rem 0.6rem", textAlign: "center" }}>
+              <p style={{ margin: 0, fontSize: "0.72rem", letterSpacing: "0.12em", textTransform: "uppercase", color: K.tenue }}>{f.sem}</p>
+              <p style={{ margin: "0.15rem 0", fontFamily: serif, fontSize: "2.4rem", lineHeight: 1, color: K.cyan }}>{f.dia}</p>
+              <p style={{ margin: 0, fontSize: "0.95rem" }}>{f.mes}</p>
+              <p style={{ margin: "0.25rem 0 0", fontSize: "0.82rem", color: K.tenue }}>18:00</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -228,7 +227,7 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
       <section style={{ ...ancho, paddingBottom: "3.4rem", textAlign: "center" }}>
         <h2 style={{ ...h2, marginBottom: "0.5rem" }}>{c.cierre.titulo}</h2>
         <p style={{ ...p, marginBottom: "1.4rem" }}>{c.cierre.texto}</p>
-        <Llamada centrado />
+        {llamada(true)}
       </section>
 
       {/* Inscripción */}

@@ -13,10 +13,8 @@ import type { Idioma } from "@/lib/clases-magia-reglas";
 export const MEDIA = {
   /** Id del Short de YouTube de la alumna de los talleres, en vertical (hay permiso de la familia). */
   videoYoutube: "Tpj8R-o77x0",
-  /** Imagen de marca: el detalle de la piedra turquesa de su mano (firma de la portada). El archivo se llama alain-avatar.jpg por historia. */
+  /** Imagen de marca: su mano con el tatuaje entera dentro del círculo (como en su WhatsApp), firma de la portada. */
   foto: "/clases-magia/alain-avatar.jpg",
-  /** Imagen de marca: su mano con el tatuaje, en vertical y sobre negro (portada). */
-  manoVertical: "/clases-magia/mano-vertical.jpg",
   /** Foto de Alain dando un taller, niños de espaldas (sección «Quién da las clases»). */
   fotoGrande: "/clases-magia/alain-taller.jpg",
 };
