@@ -13,7 +13,7 @@ import type { Idioma } from "@/lib/clases-magia-reglas";
 export const MEDIA = {
   /** Id del Short de YouTube de la alumna de los talleres, en vertical (hay permiso de la familia). */
   videoYoutube: "Tpj8R-o77x0",
-  /** Foto redonda de Alain (cabecera de la portada). */
+  /** Su mano con el tatuaje (imagen de marca; cabecera de la portada). El archivo se llama alain-avatar.jpg por historia. */
   foto: "/clases-magia/alain-avatar.jpg",
   /** Foto de Alain dando un taller, niños de espaldas (sección «Quién da las clases»). */
   fotoGrande: "/clases-magia/alain-taller.jpg",
@@ -48,6 +48,7 @@ export interface Contenido {
   form: {
     titulo: string;
     nino: string;
+    ninoAyuda: string;
     mayor8: string;
     idiomaNino: string;
     idiomaEu: string;
@@ -101,7 +102,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
         { num: "4", titulo: "juegos aprendidos hasta que salgan", texto: "Los trabajamos en clase con calma, con alguien que le mira las manos y le corrige en el momento. Sin prisa por pasar al siguiente." },
         { num: "1", titulo: "mini-show para su familia", texto: "En la última clase monta una secuencia de 2 o 3 juegos para hacérsela en casa a quien quiera. Ahí es donde se nota lo aprendido." },
         { num: "14+", titulo: "juegos para seguir practicando", texto: "Las clases quedan grabadas y, además, tiene los juegos de mis talleres, de distintos niveles, con sus explicaciones. Todo en una plataforma privada para alumnos." },
-        { num: "✦", titulo: "Lo que no sale en los tutoriales", texto: "Un truco mal contado no sorprende a nadie. También aprende a presentarlo, a mirar a quien lo ve y a guardar el secreto: lo que convierte un truco en magia." },
+        { num: "+", titulo: "Lo que no sale en los tutoriales", texto: "Un truco mal contado no sorprende a nadie. También aprende a presentarlo, a mirar a quien lo ve y a guardar el secreto: lo que convierte un truco en magia." },
       ],
       nota: "Que luego le salgan de lujo depende de que practique en casa. Yo enseño; la práctica la pone él o ella.",
     },
@@ -111,12 +112,13 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
         "Con 14 años, cada miércoles cogía el tren a Bilbao para ir a Fábrica de Magos, una escuela de magia que había entonces. Hora y media de ida. Éramos un grupito de entre 4 y 10, más el profesor: veíamos juegos, aprendíamos teoría y de una semana a otra practicábamos para volver con algo nuevo.",
         "Siempre nos alargábamos. A esa hora ya no había trenes de vuelta, así que mi padre venía en coche a buscarme y llegábamos tarde a casa. Cada semana.",
         "Hasta entonces había aprendido solo, con libros y YouTube. En aquel grupo aprendí un montón y compartí todavía más.",
+        "Allí empezó también algo que sigo agradeciendo: mi amistad con Sergio, hoy uno de mis mejores amigos y compañeros de oficio. Quién sabe si de estas clases salen amistades así.",
         "Eso es lo que quiero para tu peque, pero sin tren y sin coche: un grupo pequeño, un mago que le mira las manos y una semana para practicar entre clase y clase. Desde el salón de casa.",
       ],
     },
     cita: {
-      texto: "«Olentzerok magia-zerbait ekarri beharko du.»",
-      traduccion: "(Olentzero tendrá que traer algo de magia.)",
+      texto: "“Olentzerok magia-zerbait ekarri beharko du.”",
+      traduccion: "Olentzero tendrá que traer algo de magia.",
       contexto: "Me lo escribió la ama de Oihan después de mi taller en Mirariak: en casa no paraban de hacer magia. Me di cuenta de que no tenía nada de magia que se pudiera regalar. De ahí salen estas clases.",
     },
     pasos: {
@@ -137,7 +139,8 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       titulo: "Quién da las clases",
       parrafos: [
         "Soy Alain Zulaika. En los escenarios me conocen como Niala. Llevo 14 años haciendo magia y 12 haciendo shows. Empecé con 12 años en un campamento de magia y volví a casa diciendo que quería ser mago.",
-        "Hago talleres de magia para peques en festivales como Mirariak, en Elgoibar. En el último, uno de cada cuatro ya había venido al anterior, y antes de empezar varios seguían practicando la goma que les enseñé entonces.",
+        "Hago talleres de magia para peques en festivales y en eventos. Uno de cada cuatro repite siempre que puede, y muchos, dos años después de nuestro último taller, seguían practicando el mismo truco que les enseñé.",
+        "Por eso hago estas clases: para que no tengan que esperar dos años, ni a que un mago pase por su pueblo. Aquí pueden aprender magia cada semana.",
       ],
     },
     faq: {
@@ -153,7 +156,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
         ] },
         { p: "¿Se graban las clases?", r: ["Sí. Se graban y se suben a una plataforma privada, solo para los alumnos del grupo, para repasar cuando quieran. No se publican ni se venden en ningún otro sitio sin tapar antes a los menores."] },
         { p: "¿Y si un día no puede conectarse?", r: ["La clase queda grabada y la puede ver después en la plataforma."] },
-        { p: "¿Puede apuntarse un adulto?", r: ["Esta edición es para peques a partir de 8 años. Si te apetece aprender magia a ti, escríbeme a contacto@alainzulaika.com y te apunto: si hay interés, valoraré abrir un grupo para adultos."] },
+        { p: "¿Puede apuntarse un adulto?", r: ["Está pensada para peques a partir de 8 años, pero si eres adulto y te apetece aprender magia, escríbeme a contacto@alainzulaika.com y lo hablamos."] },
         { p: "¿Y si quiero desistir?", r: [
           "Tienes 14 días naturales desde el pago para desistir de la compra sin dar ningún motivo. Escribe a contacto@alainzulaika.com diciendo que desistes, con el nombre del niño o la niña y el correo con el que pagaste, y se te devuelve el dinero.",
           "Si ya se ha dado alguna clase cuando desistes, se descuenta la parte proporcional de las clases dadas.",
@@ -171,6 +174,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     form: {
       titulo: "Reserva su plaza",
       nino: "Nombre del niño o la niña",
+    ninoAyuda: "Es el que sale en su carta mágica.",
       mayor8: "Tiene 8 años o más.",
       idiomaNino: "¿Habla euskera?",
       idiomaEu: "Sí, entiende y habla euskera",
@@ -179,7 +183,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       regaloNo: "No, lo apunto yo",
       regaloSi: "Sí, es un regalo",
       adulto: "Tu nombre (madre, padre o tutor)",
-      adultoRegalo: "Tu nombre (quien regala)",
+      adultoRegalo: "Tu nombre (madre, padre, quien regala)",
       email: "Tu correo",
       mensaje: "Mensaje para el niño o la niña (opcional)",
       mensajeAyuda: "Hasta 400 caracteres.",
@@ -245,7 +249,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
         { num: "4", titulo: "jolas, atera arte landuak", texto: "Klasean lasai lantzen ditugu, eskuei begiratu eta unean bertan zuzentzen dion norbaitekin. Hurrengora pasatzeko presarik gabe." },
         { num: "1", titulo: "ikuskizun txiki bat familiarentzat", texto: "Azken klasean 2 edo 3 jolaseko sekuentzia bat prestatzen du, etxean nahi duenari egiteko. Hor nabaritzen da ikasitakoa." },
         { num: "14+", titulo: "jolas praktikatzen jarraitzeko", texto: "Klaseak grabatuta geratzen dira eta, gainera, nire tailerretako jolasak ditu, maila desberdinetakoak, beren azalpenekin. Dena ikasleentzako plataforma pribatu batean." },
-        { num: "✦", titulo: "Tutorialetan ateratzen ez dena", texto: "Gaizki kontatutako truku batek ez du inor harritzen. Aurkezten, ikusten duenari begiratzen eta sekretua gordetzen ere ikasten du: horrek bihurtzen du trukua magia." },
+        { num: "+", titulo: "Tutorialetan ateratzen ez dena", texto: "Gaizki kontatutako truku batek ez du inor harritzen. Aurkezten, ikusten duenari begiratzen eta sekretua gordetzen ere ikasten du: horrek bihurtzen du trukua magia." },
       ],
       nota: "Gero primeran ateratzea etxean praktikatzearen araberakoa da. Nik irakasten dut; praktika berak jartzen du.",
     },
@@ -255,12 +259,13 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
         "14 urterekin, asteazkenero trena hartzen nuen Bilbora, Fábrica de Magos magia-eskolara joateko, orduan zegoen eskola batera. Ordu eta erdi joaterako. 4 eta 10 lagun arteko taldetxo bat ginen, gehi irakaslea: jolasak ikusten genituen, teoria ikasten genuen eta aste batetik bestera praktikatzen genuen, zerbait berriarekin itzultzeko.",
         "Beti luzatzen ginen. Ordu horretan ez zegoen trenik bueltatzeko, eta aita autoz etortzen zen ni jasotzera; berandu iristen ginen etxera. Astero.",
         "Ordura arte bakarrik ikasi nuen, liburuekin eta YouTuberekin. Talde hartan pila bat ikasi nuen, eta are gehiago partekatu.",
+        "Han hasi zen eskertzen jarraitzen dudan beste zerbait ere: Sergiorekin nuen adiskidetasuna, gaur egun nire lagunik onenetako bat eta lanbideko kidea. Nork daki klase hauetatik ere halako adiskidetasunak sortuko ez diren.",
         "Hori bera nahi dut zure txikiarentzat, baina trenik eta autorik gabe: talde txiki bat, eskuei begiratzen dion mago bat eta klase batetik bestera praktikatzeko aste bat. Etxeko egongelatik.",
       ],
     },
     cita: {
-      texto: "«Olentzerok magia-zerbait ekarri beharko du.»",
-      traduccion: "",
+      texto: "“Olentzerok magia-zerbait ekarri beharko du.”",
+      traduccion: "Olentzerok zerbait magikoa ekarri beharko du.",
       contexto: "Oihanen amak idatzi zidan, Mirariaken egin nuen tailerraren ondoren: etxean ez zuten magia egiteari uzten. Konturatu nintzen ez nuela oparitzeko moduko magiarik. Hortik datoz klase hauek.",
     },
     pasos: {
@@ -281,7 +286,8 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       titulo: "Nork ematen ditu klaseak",
       parrafos: [
         "Alain Zulaika naiz. Agertokietan Niala bezala ezagutzen naute. 14 urte daramatzat magia egiten eta 12 ikuskizunak ematen. 12 urterekin hasi nintzen, magia-udaleku batean, eta etxera mago izan nahi nuela esanez itzuli nintzen.",
-        "Haurrentzako magia-tailerrak egiten ditut, Elgoibarko Mirariak jaialdian, adibidez. Azkenekoan, lautik bat aurrekora ere etorria zen, eta hasi aurretik batzuk orduan irakatsi nien goma praktikatzen ari ziren oraindik.",
+        "Haurrentzako magia-tailerrak egiten ditut jaialdietan eta ekitaldietan. Lau haurretik batek errepikatzen du ahal duen bakoitzean, eta askok, azken tailerretik bi urtera, nik irakatsitako truku bera praktikatzen zuten oraindik.",
+        "Horregatik egiten ditut klase hauek: bi urte itxaron beharrik izan ez dezaten, ezta mago bat beren herrira etorri arte ere. Hemen astero ikas dezakete magia.",
       ],
     },
     faq: {
@@ -297,7 +303,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
         ] },
         { p: "Klaseak grabatzen dira?", r: ["Bai. Grabatu eta plataforma pribatu batera igotzen dira, taldeko ikasleentzat bakarrik, nahi dutenean errepasatzeko. Ez dira beste inon argitaratzen edo saltzen, adingabeak estali gabe."] },
         { p: "Egun batean ezin badu konektatu?", r: ["Klasea grabatuta geratzen da, eta gero plataforman ikus dezake."] },
-        { p: "Heldu batek izena eman dezake?", r: ["Edizio hau 8 urtetik gorako txikientzat da. Zuk zeuk magia ikasi nahi baduzu, idatzi contacto@alainzulaika.com helbidera eta apuntatuko zaitut: interesa badago, helduentzako talde bat irekitzea baloratuko dut."] },
+        { p: "Heldu batek izena eman dezake?", r: ["8 urtetik gorako txikientzat pentsatuta dago, baina heldua bazara eta magia ikasteko gogoa baduzu, idatzi contacto@alainzulaika.com helbidera eta hitz egingo dugu."] },
         { p: "Atzera egin nahi badut?", r: [
           "Erosketa ordaindu zenetik 14 egun natural dituzu inolako arrazoirik eman gabe atzera egiteko. Idatzi contacto@alainzulaika.com helbidera atzera egiten duzula esanez, haurraren izenarekin eta ordaintzeko erabili zenuen posta elektronikoarekin, eta dirua itzuliko zaizu.",
           "Atzera egiten duzunean klaseren bat ematen bada jada, emandako klaseen zati proportzionala kenduko da.",
@@ -315,6 +321,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     form: {
       titulo: "Gorde bere plaza",
       nino: "Haurraren izena",
+    ninoAyuda: "Bere magia-gutunean agertzen den izena da.",
       mayor8: "8 urte edo gehiago ditu.",
       idiomaNino: "Euskaraz badaki?",
       idiomaEu: "Bai, euskaraz ulertu eta hitz egiten du",
@@ -323,7 +330,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       regaloNo: "Ez, nik apuntatzen dut",
       regaloSi: "Bai, opari bat da",
       adulto: "Zure izena (ama, aita edo tutorea)",
-      adultoRegalo: "Zure izena (oparia egiten duena)",
+      adultoRegalo: "Zure izena (ama, aita, oparia egiten duena)",
       email: "Zure posta elektronikoa",
       mensaje: "Mezua haurrarentzat (aukerakoa)",
       mensajeAyuda: "400 karaktere arte.",
