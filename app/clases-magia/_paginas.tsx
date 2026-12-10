@@ -102,6 +102,8 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
     <Marco idioma={idioma} sub="">
       {/* Portada */}
       <section style={{ ...ancho, padding: "2rem 1.25rem 3.4rem" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2.4rem 2.6rem" }}>
+          <div style={{ flex: "1 1 400px", minWidth: 0 }}>
         <p style={{ fontSize: "0.8rem", letterSpacing: "0.14em", textTransform: "uppercase", color: K.cyan, marginBottom: "1.1rem" }}>{c.etiqueta}</p>
         <h1 style={{ fontFamily: serif, fontSize: "clamp(2.7rem,9vw,4.6rem)", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.02, marginBottom: "1.3rem" }}>{c.h1}</h1>
         <p style={{ ...p, fontSize: "1.2rem", color: K.fg, maxWidth: 600 }}>{c.entradilla}</p>
@@ -118,6 +120,18 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
           ))}
         </div>
         <Llamada />
+          </div>
+          {MEDIA.manoVertical && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={MEDIA.manoVertical}
+              alt={c.manoAlt}
+              width={900}
+              height={1125}
+              style={{ flex: "0 1 280px", width: "100%", maxWidth: 280, height: "auto", margin: "0 auto", mixBlendMode: "lighten" }}
+            />
+          )}
+        </div>
       </section>
 
       {/* Vídeo vertical (Short), solo si hay */}

@@ -13,8 +13,10 @@ import type { Idioma } from "@/lib/clases-magia-reglas";
 export const MEDIA = {
   /** Id del Short de YouTube de la alumna de los talleres, en vertical (hay permiso de la familia). */
   videoYoutube: "Tpj8R-o77x0",
-  /** Su mano con el tatuaje (imagen de marca; cabecera de la portada). El archivo se llama alain-avatar.jpg por historia. */
+  /** Imagen de marca: el detalle de la piedra turquesa de su mano (firma de la portada). El archivo se llama alain-avatar.jpg por historia. */
   foto: "/clases-magia/alain-avatar.jpg",
+  /** Imagen de marca: su mano con el tatuaje, en vertical y sobre negro (portada). */
+  manoVertical: "/clases-magia/mano-vertical.jpg",
   /** Foto de Alain dando un taller, niños de espaldas (sección «Quién da las clases»). */
   fotoGrande: "/clases-magia/alain-taller.jpg",
 };
@@ -37,6 +39,7 @@ export interface Contenido {
   notaConfirmado: string;
   videoPie: string;
   fotoAlt: string;
+  manoAlt: string;
   lleva: { titulo: string; items: { num: string; titulo: string; texto: string }[]; nota: string };
   historia: Seccion;
   cita: { texto: string; traduccion: string; contexto: string };
@@ -96,6 +99,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     notaConfirmado: "Grupo confirmado: las clases se hacen. Inscripciones hasta el 4 de enero o hasta llenar las 8 plazas.",
     videoPie: "Una alumna de mis talleres, con 9 años, haciendo en casa uno de los juegos que aprendió.",
     fotoAlt: "Alain Zulaika, el mago Niala, enseñando magia a un grupo de peques",
+    manoAlt: "La mano de Alain, tatuada, con una piedra turquesa",
     lleva: {
       titulo: "Qué se lleva",
       items: [
@@ -243,6 +247,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     notaConfirmado: "Taldea berretsita dago: klaseak egingo dira. Izen-emateak urtarrilaren 4ra arte, edo 8 plazak bete arte.",
     videoPie: "Nire tailerretako ikasle bat, 9 urterekin, etxean ikasitako jolasetako bat egiten.",
     fotoAlt: "Alain Zulaika, Niala magoa, haur talde bati magia irakasten",
+    manoAlt: "Alainen eskua, tatuatua, harri turkesa batekin",
     lleva: {
       titulo: "Zer eramango du",
       items: [
