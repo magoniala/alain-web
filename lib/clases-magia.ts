@@ -224,6 +224,16 @@ export async function crearCheckout(a: DatosInscripcion): Promise<ResultadoCheck
       cancel_url: `${a.retorno.base}${pagina}`,
       locale: "es",
       custom_text: { submit: { message: lineas.slice(0, 3).join(" ") } },
+      // La cuenta de Stripe es la de Entrenatzaile (naranja, su logo). Aquí se sobrescribe solo
+      // para esta sesión: la compra de las clases es de Niala, con su negro y su cian.
+      branding_settings: {
+        display_name: "Niala · Alain Zulaika",
+        background_color: "#0B0B0C",
+        button_color: "#2ED3E6",
+        border_style: "rounded",
+        font_family: "lora",
+        icon: { type: "url", url: `${a.retorno.base}/clases-magia/alain-avatar.jpg` },
+      },
     });
     await db().from("clases_magia_inscripciones").update({ stripe_session_id: sesion.id }).eq("id", fila.id);
     if (!sesion.url) return { error: "interno" };
