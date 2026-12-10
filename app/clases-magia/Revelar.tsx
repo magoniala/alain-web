@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 // Aparece al entrar en pantalla (fundido + subida suave) con una línea cian que se dibuja.
 // Sin JavaScript o con «reducir movimiento» el contenido se ve de golpe (la página lleva un
 // <noscript> que anula el estado oculto).
-export default function Revelar({ children, retraso = 0 }: { children: React.ReactNode; retraso?: number }) {
+export default function Revelar({ children, retraso = 0, linea = true }: { children: React.ReactNode; retraso?: number; linea?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visto, setVisto] = useState(false);
 
@@ -40,10 +40,10 @@ export default function Revelar({ children, retraso = 0 }: { children: React.Rea
         transition: `opacity 0.7s ease ${retraso}ms, transform 0.7s ease ${retraso}ms`,
       }}
     >
-      <span
+      {linea && <span
         aria-hidden
         style={{ display: "block", height: 2, background: "#2ED3E6", marginBottom: "1rem", width: visto ? 44 : 0, transition: `width 0.8s ease ${retraso + 250}ms` }}
-      />
+      />}
       {children}
     </div>
   );

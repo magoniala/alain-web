@@ -177,23 +177,27 @@ export async function Landing({ idioma, vista }: { idioma: Idioma; vista?: strin
       <section style={{ ...ancho, ...seccion }}>
         <h2 style={h2}>{c.pasos.titulo}</h2>
         {pasos.map((x, i) => (
-          <div key={x.titulo} style={{ display: "grid", gridTemplateColumns: "48px 1fr", gap: "0 1rem", borderTop: `1px solid ${K.borde}`, padding: "1.3rem 0" }}>
-            <span style={{ ...numeral, fontSize: "2rem" }}>{i + 1}</span>
-            <div>
-              <p style={{ margin: "0 0 0.3rem", fontWeight: 600, fontSize: "1.1rem" }}>{x.titulo}</p>
-              <p style={{ ...p, margin: 0 }}>{x.texto}</p>
+          <Revelar key={x.titulo} retraso={i * 180} linea={false}>
+            <div style={{ display: "grid", gridTemplateColumns: "48px 1fr", gap: "0 1rem", borderTop: `1px solid ${K.borde}`, padding: "1.3rem 0" }}>
+              <span style={{ ...numeral, fontSize: "2rem" }}>{i + 1}</span>
+              <div>
+                <p style={{ margin: "0 0 0.3rem", fontWeight: 600, fontSize: "1.1rem" }}>{x.titulo}</p>
+                <p style={{ ...p, margin: 0 }}>{x.texto}</p>
+              </div>
             </div>
-          </div>
+          </Revelar>
         ))}
         <p style={{ ...p, color: K.fg, borderTop: `1px solid ${K.borde}`, paddingTop: "1.3rem", marginBottom: "0.9rem" }}>{c.pasos.fechas}</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(118px,1fr))", gap: 10 }}>
-          {FICHAS[idioma].map((f) => (
-            <div key={f.dia} style={{ border: `1px solid ${K.borde}`, borderRadius: 12, padding: "0.9rem 0.6rem", textAlign: "center" }}>
+          {FICHAS[idioma].map((f, i) => (
+            <Revelar key={f.dia} retraso={i * 110} linea={false}>
+            <div style={{ border: `1px solid ${K.borde}`, borderRadius: 12, padding: "0.9rem 0.6rem", textAlign: "center" }}>
               <p style={{ margin: 0, fontSize: "0.72rem", letterSpacing: "0.12em", textTransform: "uppercase", color: K.tenue }}>{f.sem}</p>
               <p style={{ margin: "0.15rem 0", fontFamily: serif, fontSize: "2.4rem", lineHeight: 1, color: K.cyan }}>{f.dia}</p>
               <p style={{ margin: 0, fontSize: "0.95rem" }}>{f.mes}</p>
               <p style={{ margin: "0.25rem 0 0", fontSize: "0.82rem", color: K.tenue }}>18:00</p>
             </div>
+            </Revelar>
           ))}
         </div>
       </section>
