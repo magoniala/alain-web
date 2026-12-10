@@ -57,7 +57,7 @@ export function infoPrevia(l: Idioma, p: PrecioConfig = PRECIO): string[] {
       lineaPrecio("eu", p),
       `Lau klase online zuzenean, 45 minutu ingurukoak, asteazkenetan 18:00etan: ${f}.`,
       `Taldeak ${PLAZAS_MIN}tik ${PLAZAS_MAX} haurrera arte. Aurre-salmenta da: ${RECUENTO_TEXTO.eu}n taldea berretsiko da. ${PLAZAS_MIN}ra iristen ez bada, dirua osorik itzultzen da eta ez dago klaserik. Opari-txartela eta gutuna egun horretan bidaliko dira.`,
-      "Klaseak grabatu egiten dira eta magia-tailerrak plataformara igotzen dira, taldeko ikasleentzat bakarrik. Ez dira beste inon argitaratzen edo saltzen, adingabeak estali gabe.",
+      "Klaseak grabatu egiten dira eta ikasleentzako plataforma pribatu batera igotzen dira, taldeko ikasleentzat bakarrik. Ez dira beste inon argitaratzen edo saltzen, adingabeak estali gabe.",
       "Gutxieneko adina: 8 urte.",
       "Atzera egiteko eskubidea: 14 egun natural erosketa egunetik, arrazoirik eman gabe (contacto@alainzulaika.com).",
     ];
@@ -65,8 +65,8 @@ export function infoPrevia(l: Idioma, p: PrecioConfig = PRECIO): string[] {
   return [
     lineaPrecio("es", p),
     `Cuatro clases online en directo, de unos 45 minutos, los miércoles a las 18:00: ${f}.`,
-    `Grupo de ${PLAZAS_MIN} a ${PLAZAS_MAX} niños. Es una preventa: el ${RECUENTO_TEXTO.es} se confirma el grupo. Si no se llega a ${PLAZAS_MIN}, se devuelve todo el dinero y no hay clases. La tarjeta y la carta del regalo se mandan ese día.`,
-    "Las clases se graban y se suben a la plataforma magia-tailerrak, solo para los alumnos del grupo. No se publican ni se venden en ningún otro sitio sin tapar antes a los menores.",
+    `Grupo de ${PLAZAS_MIN} a ${PLAZAS_MAX} alumnos. Es una preventa: el ${RECUENTO_TEXTO.es} se confirma el grupo. Si no se llega a ${PLAZAS_MIN}, se devuelve todo el dinero y no hay clases. La tarjeta y la carta del regalo se mandan ese día.`,
+    "Las clases se graban y se suben a una plataforma privada, solo para los alumnos del grupo. No se publican ni se venden en ningún otro sitio sin tapar antes a los menores.",
     "Edad mínima: 8 años.",
     "Derecho de desistimiento: 14 días naturales desde la compra, sin dar motivo (contacto@alainzulaika.com).",
   ];

@@ -1,9 +1,21 @@
 // Textos de la página de las clases de magia online en grupo (castellano y euskera).
-// Solo lo ya decidido por Alain (notas del 1 y 2-dic-2026). Lo que depende de
-// números (precio, fechas, plazas) sale de lib/clases-magia-textos.ts y reglas.
+// Reescrita el 10-dic-2026 a partir de la revisión de Alain: marca doble (Niala +
+// Alain Zulaika), titular de regalo, beneficios en vez de características, su
+// historia de las clases en Bilbao, la frase de la ama de Oihan (permiso del 1-dic),
+// el mini-show de la última clase (decidido el 4-dic), el consejo de regalarlo para
+// Reyes (decidido el 5-dic) y lo práctico en preguntas frecuentes.
+// Lo que depende de números (precio, fechas, plazas) sale de lib/clases-magia-textos.ts.
 // El euskera es de Álex y está SIN REPASAR por Alain.
 
 import type { Idioma } from "@/lib/clases-magia-reglas";
+
+/** Vídeo y foto de la página. Vacíos = no se enseñan. */
+export const MEDIA = {
+  /** Id de YouTube del vídeo de la alumna de los talleres (hay permiso de la familia). */
+  videoYoutube: "",
+  /** Ruta en public/ de una foto de Alain (p. ej. "/clases-magia/alain.jpg"). */
+  foto: "",
+};
 
 interface Seccion {
   titulo: string;
@@ -11,19 +23,25 @@ interface Seccion {
 }
 
 export interface Contenido {
+  marcaSub: string;
   etiqueta: string;
   h1: string;
   entradilla: string;
-  puntosClave: string[];
-  enfoque: Seccion;
-  lleva: { titulo: string; items: string[]; nota: string };
-  cuando: { titulo: string; intro: string; nota: string };
-  material: Seccion;
-  idioma: Seccion;
-  regalo: Seccion;
+  firma: string;
+  datos: { t: string; d: string }[];
+  porPlaza: string;
+  cta: string;
+  notaPreventa: string;
+  notaConfirmado: string;
+  videoPie: string;
+  fotoAlt: string;
+  lleva: { titulo: string; items: { num: string; titulo: string; texto: string }[]; nota: string };
+  historia: Seccion;
+  cita: { texto: string; traduccion: string; contexto: string };
+  pasos: { titulo: string; items: { titulo: string; texto: string }[]; itemsConfirmado: { titulo: string; texto: string }[]; fechas: string };
   quien: Seccion;
-  minimo: Seccion;
-  desistimiento: Seccion;
+  faq: { titulo: string; items: { p: string; r: string[] }[] };
+  cierre: { titulo: string; texto: string };
   estado: Record<"antes" | "pendiente_aprobar" | "en_recuento" | "completa" | "cerrada", string>;
   form: {
     titulo: string;
@@ -58,55 +76,89 @@ export interface Contenido {
 
 export const CONTENIDO: Record<Idioma, Contenido> = {
   es: {
-    etiqueta: "Regalo de Navidad · Niala",
-    h1: "Clases de magia online en grupo para niños y niñas",
-    entradilla: "Cuatro clases en directo con Alain Zulaika, mago profesional, para aprender a apreciar la magia como arte, desde casa y en un grupo pequeño.",
-    puntosClave: ["4 sesiones online en directo, de unos 45 minutos", "Los miércoles a las 18:00, desde el 13 de enero", "Desde 8 años · máximo 8 niños por grupo", "Solo hace falta una baraja y unas gomas"],
-    enfoque: {
-      titulo: "No es un curso de trucos",
-      parrafos: [
-        "Estas clases no van de aprender «un montón de trucos». Van de que tu hijo o tu hija aprenda a apreciar y disfrutar la magia como un arte poco habitual: no solo los trucos y los secretillos, también la teoría, la presentación, la puesta en escena y el respeto que se le debe.",
-        "Por eso son clases en directo y no un curso grabado: cuántos juegos se aprenden depende del ritmo del grupo, y ahí lo humano gana.",
-      ],
-    },
+    marcaSub: "Alain Zulaika",
+    etiqueta: "Clases de magia online · a partir de 8 años",
+    h1: "Regala magia estas Navidades",
+    entradilla: "Cuatro clases en directo, en un grupo pequeño y desde casa. Para aprender juegos de verdad, a presentarlos y a hacérselos a la familia.",
+    firma: "Con Alain Zulaika · Niala, mago profesional",
+    datos: [
+      { t: "4 clases en directo", d: "de unos 45 minutos" },
+      { t: "Miércoles a las 18:00", d: "del 13 de enero al 3 de febrero" },
+      { t: "A partir de 8 años", d: "máximo 8 por grupo" },
+      { t: "Material sencillo", d: "una baraja y cosas que hay en casa" },
+    ],
+    porPlaza: "por niño o niña · IVA incluido",
+    cta: "Reservar plaza",
+    notaPreventa: "Preventa hasta el 20 de diciembre. El lunes 21 se confirma el grupo; si no llegamos a 4, se devuelve todo el dinero.",
+    notaConfirmado: "Grupo confirmado: las clases se hacen. Inscripciones hasta el 4 de enero o hasta llenar las 8 plazas.",
+    videoPie: "Una alumna de mis talleres, con 9 años, haciendo en casa uno de los juegos que aprendió.",
+    fotoAlt: "Alain Zulaika, el mago Niala",
     lleva: {
       titulo: "Qué se lleva",
       items: [
-        "Como mínimo, 4 juegos trabajados en clase con calma, hasta que salgan.",
-        "Las clases se graban y se suben a la plataforma magia-tailerrak, con acceso para el alumno. La grabación es solo para los alumnos del grupo: no se publica ni se vende en ningún otro sitio sin tapar antes a los menores.",
-        "De bonus: acceso al resto de juegos de los talleres, de distintos niveles. Sumando las clases y la plataforma, más de 14 juegos con sus explicaciones.",
+        { num: "4", titulo: "juegos aprendidos hasta que salgan", texto: "Los trabajamos en clase con calma, con alguien que le mira las manos y le corrige en el momento. Sin prisa por pasar al siguiente." },
+        { num: "1", titulo: "mini-show para su familia", texto: "En la última clase monta una secuencia de 2 o 3 juegos para hacérsela en casa a quien quiera. Ahí es donde se nota lo aprendido." },
+        { num: "14+", titulo: "juegos para seguir practicando", texto: "Las clases quedan grabadas y, además, tiene los juegos de mis talleres, de distintos niveles, con sus explicaciones. Todo en una plataforma privada para alumnos." },
+        { num: "✦", titulo: "Lo que no sale en los tutoriales", texto: "Un truco mal contado no sorprende a nadie. También aprende a presentarlo, a mirar a quien lo ve y a guardar el secreto: lo que convierte un truco en magia." },
       ],
-      nota: "Que luego salgan de lujo depende de que practiquen en casa. Alain enseña; la práctica la ponen ellos.",
+      nota: "Que luego le salgan de lujo depende de que practique en casa. Yo enseño; la práctica la pone él o ella.",
     },
-    cuando: {
-      titulo: "Cuándo",
-      intro: "Cuatro miércoles a las 18:00, online y en directo, de unos 45 minutos cada sesión:",
-      nota: "Los grupos son de 4 a 8 niños.",
+    historia: {
+      titulo: "Por qué lo hago así",
+      parrafos: [
+        "De chaval, cada semana cogía el tren a Bilbao para ir a clase de magia. Hora y media de ida. Éramos un grupito de entre 4 y 10, más el profesor: veíamos juegos, aprendíamos teoría y de una semana a otra practicábamos para volver con algo nuevo.",
+        "Siempre nos alargábamos. A esa hora ya no había trenes de vuelta, así que mi padre venía en coche a buscarme y llegábamos tarde a casa. Cada semana.",
+        "Hasta entonces había aprendido solo, con libros y YouTube. En aquel grupo, en un año, aprendí un montón y compartí todavía más.",
+        "Eso es lo que quiero para tu peque, pero sin tren y sin coche: un grupo pequeño, un mago que le mira las manos y una semana para practicar entre clase y clase. Desde el salón de casa.",
+      ],
     },
-    material: { titulo: "Qué hace falta", parrafos: ["Una baraja de cartas y unas gomas elásticas. Por ahora no hay nada más que preparar."] },
-    idioma: {
-      titulo: "En qué idioma",
-      parrafos: ["Las clases son bilingües según el grupo: si hay niños que no saben euskera, se dan en castellano. Si se apuntan muchos, se harán dos grupos."],
+    cita: {
+      texto: "«Olentzerok magia-zerbait ekarri beharko du.»",
+      traduccion: "(Olentzero tendrá que traer algo de magia.)",
+      contexto: "Me lo escribió la ama de Oihan después de mi taller en Mirariak: en casa no paraban de hacer magia. Me di cuenta de que no tenía nada de magia que se pudiera regalar. De ahí salen estas clases.",
     },
-    regalo: {
-      titulo: "Si es un regalo",
-      parrafos: ["Al apuntarte puedes marcar que es un regalo y escribir tu nombre y un mensaje. En cuanto se confirma el grupo te llegan por correo (y los ves en pantalla) una tarjeta regalo para imprimir (PDF) y una carta mágica para el niño o la niña (PDF), para que lo tenga en la mano el día de Papá Noel o de los Reyes. Hasta entonces no hay nada que imprimir, para que nunca regales algo que luego no se haga. Si el grupo ya está confirmado cuando compras, los recibes al pagar.", "Si el niño o la niña tiene correo, puedes dejarlo para mandarle el enlace de las clases: no le escribimos hasta enero, para no estropear la sorpresa. Si no, el enlace te llega a ti."],
+    pasos: {
+      titulo: "Cómo funciona",
+      items: [
+        { titulo: "Reservas la plaza", texto: "Del 12 al 20 de diciembre. Si es un regalo, lo marcas y puedes dejarle un mensaje al peque." },
+        { titulo: "El 21 de diciembre, confirmación", texto: "Si somos 4 o más, te escribo para confirmarlo y te llegan la tarjeta regalo y la carta mágica para imprimir. Si no llegamos, te devuelvo todo el dinero." },
+        { titulo: "En enero, a clase", texto: "Antes del miércoles 13 te mando el enlace para conectarse. Basta con un ordenador, una tablet o un móvil con cámara." },
+      ],
+      itemsConfirmado: [
+        { titulo: "Reservas la plaza", texto: "Hasta el 4 de enero o hasta llenar las 8 plazas. Si es un regalo, lo marcas y puedes dejarle un mensaje al peque." },
+        { titulo: "El regalo, al momento", texto: "Al pagar te llegan la tarjeta regalo y la carta mágica para imprimir." },
+        { titulo: "En enero, a clase", texto: "Antes del miércoles 13 te mando el enlace para conectarse. Basta con un ordenador, una tablet o un móvil con cámara." },
+      ],
+      fechas: "Las cuatro clases, a las 18:00:",
     },
     quien: {
       titulo: "Quién da las clases",
-      parrafos: ["Alain Zulaika (Niala), mago profesional: 14 años haciendo magia y 12 haciendo shows."],
-    },
-    minimo: {
-      titulo: "Y si no hay grupo",
-      parrafos: ["Para que haya clase hace falta un mínimo de 4 niños. Del 12 al 20 de diciembre es una preventa: se paga y se reserva plaza. El lunes 21 de diciembre se confirma el grupo. Si somos 4 o más, las clases se hacen, te mandamos los PDF del regalo y las inscripciones siguen abiertas hasta el 4 de enero (o hasta llenar las 8 plazas). Si no se llega a 4, se devuelve todo el dinero y no hay clases."],
-    },
-    desistimiento: {
-      titulo: "Desistimiento y devoluciones",
       parrafos: [
-        "Tienes 14 días naturales desde el pago para desistir de la compra sin dar ningún motivo. Escribe a contacto@alainzulaika.com diciendo que desistes, con el nombre del niño o la niña y el correo con el que pagaste, y se te devuelve el dinero.",
-        "Si ya se ha dado alguna clase cuando desistes, se descuenta la parte proporcional de las clases dadas.",
+        "Soy Alain Zulaika. En los escenarios me conocen como Niala. Llevo 14 años haciendo magia y 12 haciendo shows. Empecé con 12 años en un campamento de magia y volví a casa diciendo que quería ser mago.",
+        "Hago talleres de magia para peques en festivales como Mirariak, en Elgoibar. En el último, uno de cada cuatro ya había venido al anterior, y antes de empezar varios seguían practicando la goma que les enseñé entonces.",
       ],
     },
+    faq: {
+      titulo: "Preguntas frecuentes",
+      items: [
+        { p: "¿Qué material hace falta?", r: ["Una baraja de cartas y cosas sencillas que suele haber en casa, o que se compran por muy poco en cualquier tienda. Antes de empezar te mando la lista."] },
+        { p: "¿En qué idioma son?", r: ["Bilingües según el grupo: si hay peques que no saben euskera, se dan en castellano. Si se apuntan muchos, se harán dos grupos."] },
+        { p: "¿Y si no se llega a 4?", r: ["Para que haya clases hacen falta 4. Del 12 al 20 de diciembre es una preventa: se paga y se reserva la plaza. El lunes 21 de diciembre se confirma el grupo. Si somos 4 o más, las clases se hacen, te mando los PDF del regalo y las inscripciones siguen abiertas hasta el 4 de enero (o hasta llenar las 8 plazas). Si no se llega a 4, se devuelve todo el dinero y no hay clases."] },
+        { p: "Si es un regalo, ¿cómo funciona?", r: [
+          "Al apuntarte marcas que es un regalo y puedes escribir tu nombre y un mensaje. En cuanto se confirma el grupo te llegan por correo una tarjeta regalo y una carta mágica para el peque, en PDF para imprimir. Hasta entonces no hay nada que imprimir, para que nunca regales algo que luego no se haga.",
+          "Hasta el lunes 21 no sabremos si hay grupo. Por eso, mi consejo: regálalo para Reyes y ten otro detalle para Olentzero o Papá Noel, por si acaso.",
+          "Si el peque tiene correo, puedes dejarlo para mandarle el enlace de las clases: no le escribo hasta enero, para no estropear la sorpresa. Si no, el enlace te llega a ti.",
+        ] },
+        { p: "¿Se graban las clases?", r: ["Sí. Se graban y se suben a una plataforma privada, solo para los alumnos del grupo, para repasar cuando quieran. No se publican ni se venden en ningún otro sitio sin tapar antes a los menores."] },
+        { p: "¿Y si un día no puede conectarse?", r: ["La clase queda grabada y la puede ver después en la plataforma."] },
+        { p: "¿Puede apuntarse un adulto?", r: ["Esta edición es para peques a partir de 8 años. Si te apetece aprender magia a ti, escríbeme a contacto@alainzulaika.com y te apunto: si hay interés, valoraré abrir un grupo para adultos."] },
+        { p: "¿Y si quiero desistir?", r: [
+          "Tienes 14 días naturales desde el pago para desistir de la compra sin dar ningún motivo. Escribe a contacto@alainzulaika.com diciendo que desistes, con el nombre del niño o la niña y el correo con el que pagaste, y se te devuelve el dinero.",
+          "Si ya se ha dado alguna clase cuando desistes, se descuenta la parte proporcional de las clases dadas.",
+        ] },
+      ],
+    },
+    cierre: { titulo: "Cuatro miércoles para ver si la magia le atrapa", texto: "Máximo 8 peques por grupo." },
     estado: {
       antes: "Las inscripciones abren el sábado 12 de diciembre.",
       pendiente_aprobar: "Las inscripciones abren en breve.",
@@ -115,7 +167,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       cerrada: "Las inscripciones están cerradas.",
     },
     form: {
-      titulo: "Apuntar a un niño o niña",
+      titulo: "Reserva su plaza",
       nino: "Nombre del niño o la niña",
       mayor8: "Tiene 8 años o más.",
       idiomaNino: "¿Habla euskera?",
@@ -168,55 +220,89 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
     quedan: (n) => (n === 1 ? "Queda 1 plaza." : `Quedan ${n} plazas.`),
   },
   eu: {
-    etiqueta: "Eguberrietako oparia · Niala",
-    h1: "Taldeko magia-eskolak online, haurrentzat",
-    entradilla: "Lau klase zuzenean Alain Zulaikarekin, mago profesionalarekin: magia arte gisa estimatzen ikasteko, etxetik eta talde txiki batean.",
-    puntosClave: ["4 saio online zuzenean, 45 minutu ingurukoak", "Asteazkenetan 18:00etan, urtarrilaren 13tik aurrera", "8 urtetik aurrera · gehienez 8 haur talde bakoitzeko", "Karta-baraja bat eta goma batzuk baino ez dira behar"],
-    enfoque: {
-      titulo: "Ez da trukuen ikastaro bat",
-      parrafos: [
-        "Klase hauek ez dira «truku pila bat» ikasteko. Zure seme-alabak magia ezohiko arte gisa estimatzen eta gozatzen ikas dezan dira: ez soilik trukuak eta sekretuak, baita teoria, aurkezpena, antzezpena eta merezi duen errespetua ere.",
-        "Horregatik dira zuzeneko klaseak eta ez grabatutako ikastaro bat: zenbat jolas ikasten diren taldearen erritmoaren araberakoa da, eta hor gizakiak irabazten du.",
-      ],
-    },
+    marcaSub: "Alain Zulaika",
+    etiqueta: "Magia-eskolak online · 8 urtetik aurrera",
+    h1: "Oparitu magia Gabon hauetan",
+    entradilla: "Lau klase zuzenean, talde txikian eta etxetik. Benetako jolasak ikasteko, aurkezten ikasteko eta familiari egiteko.",
+    firma: "Alain Zulaikarekin · Niala, mago profesionala",
+    datos: [
+      { t: "4 klase zuzenean", d: "45 minutu ingurukoak" },
+      { t: "Asteazkenetan 18:00etan", d: "urtarrilaren 13tik otsailaren 3ra" },
+      { t: "8 urtetik aurrera", d: "gehienez 8 talde bakoitzeko" },
+      { t: "Material sinplea", d: "karta-baraja bat eta etxean dauden gauzak" },
+    ],
+    porPlaza: "haur bakoitzeko · BEZ barne",
+    cta: "Plaza gorde",
+    notaPreventa: "Aurre-salmenta abenduaren 20ra arte. Abenduaren 21ean, astelehenean, taldea berretsiko da; 4ra iristen ez bagara, dirua osorik itzuliko da.",
+    notaConfirmado: "Taldea berretsita dago: klaseak egingo dira. Izen-emateak urtarrilaren 4ra arte, edo 8 plazak bete arte.",
+    videoPie: "Nire tailerretako ikasle bat, 9 urterekin, etxean ikasitako jolasetako bat egiten.",
+    fotoAlt: "Alain Zulaika, Niala magoa",
     lleva: {
-      titulo: "Zer jasotzen den",
+      titulo: "Zer eramango du",
       items: [
-        "Gutxienez, 4 jolas klasean lasai landuak, atera arte.",
-        "Klaseak grabatu eta magia-tailerrak plataformara igotzen dira, ikaslearentzako sarbidearekin. Grabazioa taldeko ikasleentzat bakarrik da: ez da beste inon argitaratzen edo saltzen, adingabeak estali gabe.",
-        "Bonus gisa: tailerretako gainerako jolasetarako sarbidea, maila desberdinetakoak. Klaseak eta plataforma batuta, 14 jolas baino gehiago, beren azalpenekin.",
+        { num: "4", titulo: "jolas, atera arte landuak", texto: "Klasean lasai lantzen ditugu, eskuei begiratu eta unean bertan zuzentzen dion norbaitekin. Hurrengora pasatzeko presarik gabe." },
+        { num: "1", titulo: "ikuskizun txiki bat familiarentzat", texto: "Azken klasean 2 edo 3 jolaseko sekuentzia bat prestatzen du, etxean nahi duenari egiteko. Hor nabaritzen da ikasitakoa." },
+        { num: "14+", titulo: "jolas praktikatzen jarraitzeko", texto: "Klaseak grabatuta geratzen dira eta, gainera, nire tailerretako jolasak ditu, maila desberdinetakoak, beren azalpenekin. Dena ikasleentzako plataforma pribatu batean." },
+        { num: "✦", titulo: "Tutorialetan ateratzen ez dena", texto: "Gaizki kontatutako truku batek ez du inor harritzen. Aurkezten, ikusten duenari begiratzen eta sekretua gordetzen ere ikasten du: horrek bihurtzen du trukua magia." },
       ],
-      nota: "Gero primeran ateratzea etxean praktikatzearen araberakoa da. Alainek irakasten du; praktika haurrek jartzen dute.",
+      nota: "Gero primeran ateratzea etxean praktikatzearen araberakoa da. Nik irakasten dut; praktika berak jartzen du.",
     },
-    cuando: {
-      titulo: "Noiz",
-      intro: "Lau asteazken 18:00etan, online eta zuzenean, saio bakoitza 45 minutu ingurukoa:",
-      nota: "Taldeak 4tik 8 haurrera bitartekoak dira.",
+    historia: {
+      titulo: "Zergatik egiten dudan horrela",
+      parrafos: [
+        "Gaztetan, astero trena hartzen nuen Bilbora, magia-klasera joateko. Ordu eta erdi joaterako. 4 eta 10 lagun arteko taldetxo bat ginen, gehi irakaslea: jolasak ikusten genituen, teoria ikasten genuen eta aste batetik bestera praktikatzen genuen, zerbait berriarekin itzultzeko.",
+        "Beti luzatzen ginen. Ordu horretan ez zegoen trenik bueltatzeko, eta aita autoz etortzen zen ni jasotzera; berandu iristen ginen etxera. Astero.",
+        "Ordura arte bakarrik ikasi nuen, liburuekin eta YouTuberekin. Talde hartan, urte batean, pila bat ikasi nuen, eta are gehiago partekatu.",
+        "Hori bera nahi dut zure txikiarentzat, baina trenik eta autorik gabe: talde txiki bat, eskuei begiratzen dion mago bat eta klase batetik bestera praktikatzeko aste bat. Etxeko egongelatik.",
+      ],
     },
-    material: { titulo: "Zer behar da", parrafos: ["Karta-baraja bat eta goma elastiko batzuk. Oraingoz ez dago beste ezer prestatzeko."] },
-    idioma: {
-      titulo: "Zein hizkuntzatan",
-      parrafos: ["Klaseak elebidunak dira taldearen arabera: euskaraz ez dakiten haurrak badaude, gaztelaniaz emango dira. Jende asko apuntatzen bada, bi talde egingo dira."],
+    cita: {
+      texto: "«Olentzerok magia-zerbait ekarri beharko du.»",
+      traduccion: "",
+      contexto: "Oihanen amak idatzi zidan, Mirariaken egin nuen tailerraren ondoren: etxean ez zuten magia egiteari uzten. Konturatu nintzen ez nuela oparitzeko moduko magiarik. Hortik datoz klase hauek.",
     },
-    regalo: {
-      titulo: "Opari bada",
-      parrafos: ["Izena ematean opari bat dela markatu eta zure izena eta mezu bat idatz ditzakezu. Taldea berretsi bezain laster, posta elektronikoz (eta pantailan) jasoko duzu opari-txartel bat inprimatzeko (PDF) eta magia-gutun bat haurrarentzat (PDF), Olentzeroren edo Errege Magoen egunean eskuan izan dezan. Ordura arte ez dago ezer inprimatzeko, inoiz egingo ez den ezer oparitu ez dezazun. Taldea jada berretsita badago erosten duzunean, ordaintzean jasoko dituzu.", "Haurrak posta elektronikoa badu, utzi dezakezu klaseen esteka bidaltzeko: urtarrilera arte ez diogu idatziko, sorpresa ez apurtzeko. Ez badu, esteka zuri iritsiko zaizu."],
+    pasos: {
+      titulo: "Nola funtzionatzen du",
+      items: [
+        { titulo: "Plaza gordetzen duzu", texto: "Abenduaren 12tik 20ra. Opari bat bada, markatu eta mezu bat utz diezaiokezu txikiari." },
+        { titulo: "Abenduaren 21ean, berrespena", texto: "4 edo gehiago bagara, idatziko dizut berresteko, eta opari-txartela eta magia-gutuna jasoko dituzu inprimatzeko. Iristen ez bagara, dirua osorik itzuliko dizut." },
+        { titulo: "Urtarrilean, klasera", texto: "Urtarrilaren 13a baino lehen konektatzeko esteka bidaliko dizut. Kamera duen ordenagailu, tablet edo mugikor bat nahikoa da." },
+      ],
+      itemsConfirmado: [
+        { titulo: "Plaza gordetzen duzu", texto: "Urtarrilaren 4ra arte, edo 8 plazak bete arte. Opari bat bada, markatu eta mezu bat utz diezaiokezu txikiari." },
+        { titulo: "Oparia, berehala", texto: "Ordaintzean jasoko dituzu opari-txartela eta magia-gutuna, inprimatzeko." },
+        { titulo: "Urtarrilean, klasera", texto: "Urtarrilaren 13a baino lehen konektatzeko esteka bidaliko dizut. Kamera duen ordenagailu, tablet edo mugikor bat nahikoa da." },
+      ],
+      fechas: "Lau klaseak, 18:00etan:",
     },
     quien: {
       titulo: "Nork ematen ditu klaseak",
-      parrafos: ["Alain Zulaika (Niala), mago profesionala: 14 urte magia egiten eta 12 urte ikuskizunak ematen."],
-    },
-    minimo: {
-      titulo: "Eta talderik ez bada",
-      parrafos: ["Klasea izateko gutxienez 4 haur behar dira. Abenduaren 12tik 20ra aurre-salmenta da: ordaindu eta plaza gordetzen da. Abenduaren 21ean, astelehenean, taldea berretsiko da. 4 edo gehiago bagara, klaseak egingo dira, opariaren PDFak bidaliko dizkizugu eta izen-emateak urtarrilaren 4ra arte irekita egongo dira (edo 8 plazak bete arte). 4ra iristen ez bada, dirua osorik itzultzen da eta ez dago klaserik."],
-    },
-    desistimiento: {
-      titulo: "Atzera egitea eta itzulketak",
       parrafos: [
-        "Erosketa ordaindu zenetik 14 egun natural dituzu inolako arrazoirik eman gabe atzera egiteko. Idatzi contacto@alainzulaika.com helbidera atzera egiten duzula esanez, haurraren izenarekin eta ordaintzeko erabili zenuen posta elektronikoarekin, eta dirua itzuliko zaizu.",
-        "Atzera egiten duzunean klaseren bat ematen bada jada, emandako klaseen zati proportzionala kenduko da.",
+        "Alain Zulaika naiz. Agertokietan Niala bezala ezagutzen naute. 14 urte daramatzat magia egiten eta 12 ikuskizunak ematen. 12 urterekin hasi nintzen, magia-udaleku batean, eta etxera mago izan nahi nuela esanez itzuli nintzen.",
+        "Haurrentzako magia-tailerrak egiten ditut, Elgoibarko Mirariak jaialdian, adibidez. Azkenekoan, lautik bat aurrekora ere etorria zen, eta hasi aurretik batzuk orduan irakatsi nien goma praktikatzen ari ziren oraindik.",
       ],
     },
+    faq: {
+      titulo: "Ohiko galderak",
+      items: [
+        { p: "Zer material behar da?", r: ["Karta-baraja bat eta etxean egon ohi diren gauza sinpleak, edo edozein dendatan oso merke erosten direnak. Hasi aurretik zerrenda bidaliko dizut."] },
+        { p: "Zein hizkuntzatan dira?", r: ["Elebidunak, taldearen arabera: euskaraz ez dakiten txikiak badaude, gaztelaniaz emango dira. Jende asko apuntatzen bada, bi talde egingo dira."] },
+        { p: "Eta 4ra iristen ez bagara?", r: ["Klaseak izateko 4 behar dira. Abenduaren 12tik 20ra aurre-salmenta da: ordaindu eta plaza gordetzen da. Abenduaren 21ean, astelehenean, taldea berretsiko da. 4 edo gehiago bagara, klaseak egingo dira, opariaren PDFak bidaliko dizkizut eta izen-emateak urtarrilaren 4ra arte irekita egongo dira (edo 8 plazak bete arte). 4ra iristen ez bada, dirua osorik itzultzen da eta ez dago klaserik."] },
+        { p: "Opari bada, nola funtzionatzen du?", r: [
+          "Izena ematean opari bat dela markatu eta zure izena eta mezu bat idatz ditzakezu. Taldea berretsi bezain laster, posta elektronikoz jasoko dituzu opari-txartel bat eta magia-gutun bat txikiarentzat, PDFan, inprimatzeko. Ordura arte ez dago ezer inprimatzeko, inoiz egingo ez den ezer oparitu ez dezazun.",
+          "Abenduaren 21era arte ez dakigu talderik izango den. Horregatik, nire aholkua: oparitu Errege Magoentzat, eta izan beste opari txiki bat Olentzerorentzat, badaezpada.",
+          "Txikiak posta elektronikoa badu, utzi dezakezu klaseen esteka bidaltzeko: urtarrilera arte ez diot idatziko, sorpresa ez apurtzeko. Ez badu, esteka zuri iritsiko zaizu.",
+        ] },
+        { p: "Klaseak grabatzen dira?", r: ["Bai. Grabatu eta plataforma pribatu batera igotzen dira, taldeko ikasleentzat bakarrik, nahi dutenean errepasatzeko. Ez dira beste inon argitaratzen edo saltzen, adingabeak estali gabe."] },
+        { p: "Egun batean ezin badu konektatu?", r: ["Klasea grabatuta geratzen da, eta gero plataforman ikus dezake."] },
+        { p: "Heldu batek izena eman dezake?", r: ["Edizio hau 8 urtetik gorako txikientzat da. Zuk zeuk magia ikasi nahi baduzu, idatzi contacto@alainzulaika.com helbidera eta apuntatuko zaitut: interesa badago, helduentzako talde bat irekitzea baloratuko dut."] },
+        { p: "Atzera egin nahi badut?", r: [
+          "Erosketa ordaindu zenetik 14 egun natural dituzu inolako arrazoirik eman gabe atzera egiteko. Idatzi contacto@alainzulaika.com helbidera atzera egiten duzula esanez, haurraren izenarekin eta ordaintzeko erabili zenuen posta elektronikoarekin, eta dirua itzuliko zaizu.",
+          "Atzera egiten duzunean klaseren bat ematen bada jada, emandako klaseen zati proportzionala kenduko da.",
+        ] },
+      ],
+    },
+    cierre: { titulo: "Lau asteazken, magiak harrapatzen duen ikusteko", texto: "Gehienez 8 txiki talde bakoitzeko." },
     estado: {
       antes: "Izen-emateak abenduaren 12an irekiko dira.",
       pendiente_aprobar: "Izen-emateak laster irekiko dira.",
@@ -225,7 +311,7 @@ export const CONTENIDO: Record<Idioma, Contenido> = {
       cerrada: "Izen-emateak itxita daude.",
     },
     form: {
-      titulo: "Haur bat apuntatu",
+      titulo: "Gorde bere plaza",
       nino: "Haurraren izena",
       mayor8: "8 urte edo gehiago ditu.",
       idiomaNino: "Euskaraz badaki?",

@@ -4,8 +4,8 @@ import { Landing } from "./_paginas";
 type Busqueda = Promise<{ [key: string]: string | string[] | undefined }>;
 
 export const metadata: Metadata = {
-  title: "Taldeko magia-eskolak online haurrentzat — Alain Zulaika",
-  description: "Lau klase zuzenean magia arte gisa estimatzen ikasteko. 8 urtetik aurrera, gehienez 8 haur talde bakoitzeko.",
+  title: "Oparitu magia Gabon hauetan · Magia-eskolak online — Niala · Alain Zulaika",
+  description: "Lau magia-klase zuzenean, talde txikian eta etxetik. 8 urtetik aurrera, gehienez 8 talde bakoitzeko.",
 };
 
 export default async function Page({ searchParams }: { searchParams: Busqueda }) {

@@ -4,8 +4,8 @@ import { Landing } from "../../clases-magia/_paginas";
 type Busqueda = Promise<{ [key: string]: string | string[] | undefined }>;
 
 export const metadata: Metadata = {
-  title: "Clases de magia online en grupo para niños — Alain Zulaika",
-  description: "Cuatro clases en directo para aprender a apreciar la magia como arte. Desde 8 años, máximo 8 niños por grupo.",
+  title: "Regala magia estas Navidades · Clases de magia online — Niala · Alain Zulaika",
+  description: "Cuatro clases de magia en directo, en grupo pequeño y desde casa. A partir de 8 años, máximo 8 por grupo.",
 };
 
 export default async function Page({ searchParams }: { searchParams: Busqueda }) {
