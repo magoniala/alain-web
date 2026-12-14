@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { requireAdminAuth } from "@/lib/admin-auth";
-import { borrarEvento, crearEvento, editarEvento, listarEventos, marcarPaso, sugerirEvento, type CambiosEvento, type DatosNuevoEvento } from "@/lib/eventos";
+import { borrarEvento, crearEvento, editarEvento, listarEventos, marcarPaso, marcarPostEvento, sugerirEvento, type CambiosEvento, type DatosNuevoEvento } from "@/lib/eventos";
 
 // Pestaña «Eventos» del panel (23-11-2026).
 //
 //   GET  /api/admin/eventos                                  → eventos (60 días atrás en adelante) con sus pasos, post-evento y fichas ganadas sin evento
 //   POST { accion: "paso", id, estado }                      → hecho | no_aplica | pendiente
+//   POST { accion: "post", id, campo, valor }                → post-evento: testimonio_pedido | testimonio_recibido | resena_google (true/false) · fecha_cobro (AAAA-MM-DD o "") (14-12-2026)
 //   POST { accion: "editar", id, ...CambiosEvento }          → ficha, fecha, estado, datos, cartel, recurrente, formato, idioma (4-12-2026)
 //   POST { accion: "borrar", id }                            → borra el evento, sus pasos y sus tarjetas abiertas (4-12-2026)
 //   POST { accion: "crear", ...DatosNuevoEvento }            → crea el evento y su checklist (el espejo escribe la nota del vault)
@@ -30,6 +31,8 @@ export async function POST(req: Request) {
         if (!["hecho", "no_aplica", "pendiente"].includes(estado)) throw new Error("Estado no válido.");
         return NextResponse.json(await marcarPaso(String(body.id), estado as "hecho" | "no_aplica" | "pendiente"));
       }
+      case "post":
+        return NextResponse.json(await marcarPostEvento(String(body.id), String(body.campo), body.valor));
       case "editar": {
         const { accion: _a, id, ...cambios } = body;
         void _a;

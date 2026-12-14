@@ -373,7 +373,8 @@ export async function listarEventos() {
   const hoy = hoyMadrid();
   // Primero se pone al día lo de la Bandeja, para que el panel no enseñe como pendiente algo ya enviado.
   await sincronizarTareas(sb).catch(() => null);
-  const { eventos, pasos } = await eventosYPasos(sb, sumar(hoy, -60));
+  // 365 días atrás (antes 60): un evento pasado con testimonio, reseña o cobro sin cerrar no puede desaparecer de la vista (14-12-2026).
+  const { eventos, pasos } = await eventosYPasos(sb, sumar(hoy, -365));
   const fichaIds = [...new Set(eventos.map((e) => e.ficha_id).filter(Boolean))] as string[];
   const tareaIds = pasos.map((p) => p.tarea_id).filter(Boolean) as string[];
   const [fichas, tareas, postventa, ganados] = await Promise.all([
@@ -419,7 +420,38 @@ export async function marcarPaso(id: string, estado: EstadoPaso) {
 }
 
 /** Campos del frontmatter que se cambian en el panel. Van en `_panel` y el espejo los copia a la nota del vault. */
-export const CAMPOS_PANEL = ["cliente_ficha", "cliente", "hora", "lugar", "show_base", "via_pago", "importe_total", "importe_neto", "cartel_enviado", "formato", "idioma"];
+export const CAMPOS_PANEL = ["cliente_ficha", "cliente", "hora", "lugar", "show_base", "via_pago", "importe_total", "importe_neto", "cartel_enviado", "formato", "idioma", "testimonio_pedido", "testimonio_recibido", "resena_google", "fecha_cobro"];
+
+/** Pasos de después del evento (14-12-2026). No son filas de `eventos_pasos`: viven en el frontmatter del evento. */
+export const CAMPOS_POST_SI_NO = ["testimonio_pedido", "testimonio_recibido", "resena_google"];
+
+/**
+ * Marca o desmarca un paso de post-evento desde el panel: testimonio pedido, testimonio recibido,
+ * reseña de Google (sí/no) o fecha de cobro (AAAA-MM-DD o vacío). Va en `_panel` y marca `actualizado_en`,
+ * así el espejo copia el valor a la nota del vault en lugar de pisarlo con el que tenía. La base manda.
+ */
+export async function marcarPostEvento(id: string, campo: string, valor: unknown) {
+  const sb = supabaseCharlas();
+  let v: boolean | string;
+  if (CAMPOS_POST_SI_NO.includes(campo)) {
+    if (typeof valor !== "boolean") throw new Error("El valor tiene que ser sí o no.");
+    v = valor;
+  } else if (campo === "fecha_cobro") {
+    v = String(valor ?? "").trim();
+    if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error("La fecha de cobro no es válida.");
+  } else throw new Error("Campo no válido.");
+  const { data: ev, error } = await sb.from("eventos").select("id, frontmatter").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!ev) throw new Error("No encuentro el evento.");
+  const fm: Record<string, unknown> = { ...((ev.frontmatter as Record<string, unknown>) ?? {}) };
+  const panel = new Set<string>(Array.isArray(fm._panel) ? (fm._panel as string[]) : []);
+  fm[campo] = v;
+  panel.add(campo);
+  fm._panel = [...panel].filter((k) => CAMPOS_PANEL.includes(k));
+  const { error: e2 } = await sb.from("eventos").update({ frontmatter: fm, actualizado_en: ahora() }).eq("id", id);
+  if (e2) throw new Error(e2.message);
+  return { ok: true, campo, valor: v };
+}
 
 export interface CambiosEvento {
   fecha_evento?: string;

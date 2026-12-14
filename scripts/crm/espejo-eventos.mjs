@@ -47,8 +47,8 @@ const CLAVE_VAULT = {
   post: "prep_post",
 };
 /** Campos que se editan en el panel (igual que CAMPOS_PANEL de lib/eventos.ts). */
-const CAMPOS_PANEL = ["cliente_ficha", "cliente", "hora", "lugar", "show_base", "via_pago", "importe_total", "importe_neto", "cartel_enviado", "formato", "idioma"];
-const ORDEN_FM = ["tags", "negocio", "cliente_ficha", "cliente", "fecha_evento", "hora", "lugar", "estado_evento", "show_base", "via_pago", "importe_total", "importe_neto", "factura_emitida", "fecha_cobro", "cartel_enviado", "rider_enviado", "mensaje_7dias", "mensaje_vispera", "prep_guion", "prep_material", "prep_ensayo", "prep_maleta", "prep_post", "testimonio_pedido", "testimonio_recibido"];
+const CAMPOS_PANEL = ["cliente_ficha", "cliente", "hora", "lugar", "show_base", "via_pago", "importe_total", "importe_neto", "cartel_enviado", "formato", "idioma", "testimonio_pedido", "testimonio_recibido", "resena_google", "fecha_cobro"];
+const ORDEN_FM = ["tags", "negocio", "cliente_ficha", "cliente", "fecha_evento", "hora", "lugar", "estado_evento", "show_base", "via_pago", "importe_total", "importe_neto", "factura_emitida", "fecha_cobro", "cartel_enviado", "rider_enviado", "mensaje_7dias", "mensaje_vispera", "prep_guion", "prep_material", "prep_ensayo", "prep_maleta", "prep_post", "testimonio_pedido", "testimonio_recibido", "resena_google"];
 
 const hoyMadrid = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date());
 const sumar = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * DIA).toISOString().slice(0, 10);

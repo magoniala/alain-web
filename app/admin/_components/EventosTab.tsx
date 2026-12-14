@@ -128,6 +128,9 @@ export default function EventosTab() {
   const hoy = datos?.hoy ?? new Date().toISOString().slice(0, 10);
   const proximos = (datos?.eventos ?? []).filter((e) => e.fecha_evento >= hoy);
   const pasados = (datos?.eventos ?? []).filter((e) => e.fecha_evento < hoy).reverse();
+  // Un evento pasado con post-evento abierto sale siempre; el resto, solo los últimos 60 días y plegados.
+  const sinCerrar = pasados.filter((e) => faltaPost(e).length > 0);
+  const cerrados = pasados.filter((e) => !faltaPost(e).length && dias(e.fecha_evento, hoy) <= 60);
   const vencidos = proximos.flatMap((e) => e.pasos.filter((p) => p.estado === "pendiente" && hoy >= p.fecha_limite)).length;
 
   return (
@@ -181,22 +184,104 @@ export default function EventosTab() {
           ))}
           {!datos?.postventa.length && <p className="px-4 py-3 text-[0.85rem] text-gray-500">Nada en los últimos 60 días.</p>}
         </div>
-        {!!pasados.length && (
-          <details className="text-[0.82rem] text-gray-600">
-            <summary className="cursor-pointer">Eventos pasados en la tabla ({pasados.length})</summary>
-            <ul className="mt-1 list-disc pl-5">
-              {pasados.map((e) => (
-                <li key={e.id}>
-                  {corta(e.fecha_evento)} · {nombreCorto(e.nombre)} · {e.estado_evento} <BorrarEvento e={e} hoy={hoy} onHecho={cargar} pequeno />
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
       </section>
+
+      {!!sinCerrar.length && (
+        <section className="space-y-3">
+          <h2 className="text-[0.8rem] font-semibold uppercase tracking-wide text-amber-700">Post-evento sin cerrar · {sinCerrar.length}</h2>
+          <p className="text-[0.8rem] text-gray-500">Eventos ya pasados a los que les falta el testimonio, la reseña de Google o el cobro. Se quedan aquí hasta que lo marques.</p>
+          {sinCerrar.map((e) => (
+            <PostEvento key={e.id} e={e} hoy={hoy} onCambio={cargar} destacado />
+          ))}
+        </section>
+      )}
+
+      {!!cerrados.length && (
+        <section>
+          <details className="text-[0.82rem] text-gray-600">
+            <summary className="cursor-pointer">Eventos pasados cerrados ({cerrados.length})</summary>
+            <div className="mt-2 space-y-2">
+              {cerrados.map((e) => (
+                <PostEvento key={e.id} e={e} hoy={hoy} onCambio={cargar} />
+              ))}
+            </div>
+          </details>
+        </section>
+      )}
     </div>
   );
 }
+
+const siNo = (v: unknown) => v === true || /^(true|s[ií]|1)$/i.test(String(v ?? "").trim());
+const CAMPOS_SI_NO: [string, string][] = [["testimonio_pedido", "Testimonio pedido"], ["testimonio_recibido", "Testimonio recibido"], ["resena_google", "Reseña de Google"]];
+/** Qué le falta por cerrar a un evento pasado (14-12-2026). Sin cancelados ni sesiones recurrentes. */
+function faltaPost(e: Evento): string[] {
+  if (/cancel|anul|aplaz|suspend/i.test(e.estado_evento ?? "") || e.tipo === "recurrente" || esSesion(e.nombre)) return [];
+  const fm = e.frontmatter ?? {};
+  const f = CAMPOS_SI_NO.filter(([k]) => !siNo(fm[k])).map(([, t]) => t);
+  if (!txt(fm.fecha_cobro).trim()) f.push("Cobro");
+  return f;
+}
+
+/** Evento pasado: pasos previos en solo lectura y los de después del evento, editables. */
+function PostEvento({ e, hoy, onCambio, destacado = false }: { e: Evento; hoy: string; onCambio: () => void; destacado?: boolean }) {
+  const [ocupado, setOcupado] = useState("");
+  const [err, setErr] = useState("");
+  const fm = e.frontmatter ?? {};
+  const falta = faltaPost(e);
+
+  async function poner(campo: string, valor: boolean | string) {
+    setOcupado(campo);
+    setErr("");
+    try {
+      await api({ accion: "post", id: e.id, campo, valor });
+      onCambio();
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setOcupado("");
+    }
+  }
+
+  return (
+    <div className={`rounded-2xl border p-4 text-[0.85rem] ${destacado ? "border-amber-300 bg-amber-50" : "border-gray-200 bg-white"}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-medium">{nombreCorto(e.nombre)} <span className="font-normal text-gray-500">· {corta(e.fecha_evento)} · {e.estado_evento}</span></p>
+        <BorrarEvento e={e} hoy={hoy} onHecho={onCambio} pequeno />
+      </div>
+      {!!falta.length && (
+        <p className="mt-1 flex flex-wrap gap-1.5 text-[0.75rem]">
+          {falta.map((f) => <span key={f} className="rounded-full bg-amber-200 px-2 py-0.5 font-medium text-amber-900">Falta: {f}</span>)}
+        </p>
+      )}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {CAMPOS_SI_NO.map(([k, t]) => {
+          const hecho = siNo(fm[k]);
+          return (
+            <button key={k} disabled={!!ocupado} onClick={() => poner(k, !hecho)} aria-pressed={hecho} className={`px-3 py-1 text-[0.8rem] disabled:opacity-40 ${hecho ? "bg-emerald-600 text-white" : "text-gray-700 ring-1 ring-gray-300"}`}>
+              {ocupado === k ? "…" : `${hecho ? "✓" : "○"} ${t}`}
+            </button>
+          );
+        })}
+        <label className="flex items-center gap-1.5 text-[0.8rem] text-gray-700">
+          Cobro
+          <input type="date" value={txt(fm.fecha_cobro).slice(0, 10)} disabled={!!ocupado} onChange={(ev) => poner("fecha_cobro", ev.target.value)} className="rounded border border-gray-300 px-2 py-0.5 disabled:opacity-40" />
+        </label>
+        {!!txt(fm.fecha_cobro).trim() && <button disabled={!!ocupado} onClick={() => poner("fecha_cobro", "")} className="px-2 py-1 text-[0.78rem] text-gray-500 ring-1 ring-gray-200 disabled:opacity-40">Quitar cobro</button>}
+      </div>
+      {!!e.pasos.length && (
+        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.75rem] text-gray-500">
+          {e.pasos.map((p) => {
+            const [color, etiqueta] = colorPaso(p, hoy);
+            return <span key={p.id} title={etiqueta} className="inline-flex items-center gap-1"><span className={`inline-block h-2 w-2 rounded-full ${color}`} />{p.titulo.replace(/^Mensaje \d · /, "")}</span>;
+          })}
+        </p>
+      )}
+      {err && <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-red-800">{err}</p>}
+    </div>
+  );
+}
+
 
 function TarjetaEvento({ e, hoy, ganados, onCambio }: { e: Evento; hoy: string; ganados: Ganado[]; onCambio: () => void }) {
   const [ocupado, setOcupado] = useState("");
