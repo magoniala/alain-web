@@ -20,13 +20,12 @@ export type TipoEvento = (typeof TIPOS_EVENTO)[number];
 export const REPETIR = ["proxima", "otro_tipo", "puede", "no"] as const;
 export type Repetir = (typeof REPETIR)[number];
 
-// Permiso de publicación. «no» ya no se ofrece en el formulario (decisión de
-// Alain, 23-11-2026: una opinión anónima no molesta a nadie y, si das la
-// opción de no publicar, muchos la marcan). Se mantiene solo para leer las
-// respuestas antiguas. Las nuevas opciones requieren sql/quetal_permisos.sql.
+// Permiso de publicación. «no» se quitó del formulario el 23-11-2026 y vuelve
+// el 26-12-2026: un organizador pidió que su opinión quedara en privado y no
+// tenía cómo marcarlo.
 export const PERMISOS = ["completo", "nombre", "iniciales", "cargo", "entidad", "anonimo", "no"] as const;
 export type Permiso = (typeof PERMISOS)[number];
-export const PERMISOS_FORM = ["completo", "nombre", "iniciales", "cargo", "entidad", "anonimo"] as const satisfies readonly Permiso[];
+export const PERMISOS_FORM = ["completo", "nombre", "iniciales", "cargo", "entidad", "anonimo", "no"] as const satisfies readonly Permiso[];
 export type PermisoForm = (typeof PERMISOS_FORM)[number];
 // Con cualquiera de estos se nombra a la entidad, así que cabe pedir el logo.
 export const conEntidad = (p: Permiso | "") => p !== "" && p !== "anonimo" && p !== "no";
@@ -180,7 +179,7 @@ export const PERMISO_CORTO: Record<Permiso, string> = {
   cargo: "Cargo y entidad (sin nombre)",
   entidad: "Solo entidad",
   anonimo: "Anónimo",
-  no: "No publicable (opción antigua)",
+  no: "No publicable",
 };
 
 export const ESTADO_CORTO: Record<Estado, string> = {
