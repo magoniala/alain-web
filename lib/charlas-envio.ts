@@ -234,7 +234,7 @@ export async function aplicarCambios(t: Tarea, envio: { dossier: boolean } | nul
 
   const partes = [];
   if (envio) partes.push(envio.dossier ? `${t.tipo === "respuesta" ? "Respuesta" : t.tipo.replace(/_/g, " ")} enviada con dossier` : `${t.tipo === "respuesta" ? "Respuesta" : t.tipo.replace(/_/g, " ")} enviado`);
-  else if (t.tipo === "llamada_alain") partes.push("Llamada hecha (desde el panel)");
+  else if (t.tipo === "llamada_alain") partes.push(t.contexto?.whatsapp ? "WhatsApp enviado (desde el panel)" : "Llamada hecha (desde el panel)");
   else if (t.tipo === "localizar_correo") partes.push(resumenLocalizar);
   else if (t.tipo === "aparcar") partes.push("Aparcado sin respuesta");
   if (c.estado) partes.push(`→ ${c.estado}`);

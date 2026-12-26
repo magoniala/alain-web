@@ -46,6 +46,8 @@ interface Tarea {
     etiqueta_principal?: string | null;
     alternativa?: { etiqueta: string; asunto: string; cuerpo: string; adjuntar_dossier: boolean } | null;
     faltan_datos?: FaltaDato[];
+    /** Sin correo pero con móvil: el mensaje va por WhatsApp (lib/charlas-motor). */
+    whatsapp?: { telefono: string; nombre: string | null; texto: string } | null;
   };
   creado_en: string;
   centro: {
@@ -449,6 +451,8 @@ function TarjetaTarea({ t, prueba, accion, alTerminar, guiones, avisoGuiones, mo
   const [opcion, setOpcion] = useState<"a" | "b">("a");
   const [crm, setCrm] = useState<FormCrm>(() => formCrmInicial(t.cambios_crm, t.tipo === "localizar_correo" ? t.tipo : undefined));
   const alt = t.contexto?.alternativa ?? null;
+  const wa = t.contexto?.whatsapp ?? null;
+  const [textoWa, setTextoWa] = useState(wa?.texto ?? "");
 
   // Guion de llamada dentro de la tarjeta (el mismo componente y los mismos textos que CRM › Llamadas).
   // Solo en tarjetas cuya acción es llamar: la de llamada y los seguimientos cuya ficha pide llamada.
@@ -567,7 +571,7 @@ function TarjetaTarea({ t, prueba, accion, alTerminar, guiones, avisoGuiones, mo
           {programada ? (
             <>
               <p className="mb-2 text-[0.78rem] font-medium uppercase text-gray-400">Toca por fecha</p>
-              <p className="text-[0.95rem] font-medium">{ETIQUETA[t.tipo] ?? t.tipo}</p>
+              <p className="text-[0.95rem] font-medium">{wa ? "💬 WhatsApp" : ETIQUETA[t.tipo] ?? t.tipo}</p>
               <p className="mt-1 text-[0.82rem] text-gray-600">No ha llegado ningún correo: lo marca el Flujo según el estado de la ficha y su fecha de próxima acción.</p>
             </>
           ) : (
@@ -650,6 +654,14 @@ function TarjetaTarea({ t, prueba, accion, alTerminar, guiones, avisoGuiones, mo
                 </label>
               )}
             </>
+          ) : wa ? (
+            <div>
+              <p className="text-[0.85rem] text-gray-700">1. Repasa el mensaje y ábrelo en WhatsApp. 2. Cuando lo hayas enviado, pulsa «Ya lo he enviado».</p>
+              <textarea value={textoWa} onChange={(e) => setTextoWa(e.target.value)} rows={6} className={`mt-2 w-full border border-gray-300 px-3 py-2 font-sans leading-relaxed text-gray-900 ${movil ? "text-[1rem]" : "text-[0.88rem]"}`} />
+              <a href={`https://wa.me/${wa.telefono}?text=${encodeURIComponent(textoWa)}`} target="_blank" rel="noreferrer" className="mt-2 inline-block rounded-full bg-[#0F2240] px-4 py-2 text-[0.85rem] font-medium text-white">
+                Abrir WhatsApp{wa.nombre ? ` con ${wa.nombre}` : ""}
+              </a>
+            </div>
           ) : (
             <p className="text-[0.85rem] text-gray-700">
               {t.tipo === "llamada_alain" ? "Esto es una llamada tuya. Cuando la hagas, apunta el resultado abajo y pulsa Aplicar." : "No hace falta responder. Solo se propone actualizar la ficha."}
@@ -704,7 +716,7 @@ function TarjetaTarea({ t, prueba, accion, alTerminar, guiones, avisoGuiones, mo
               </button>
             ) : (
               <button onClick={() => hacer("aplicar", { accion: "aplicar", id: t.id, cambios: cambiosEnvio() })} disabled={!!ocupado || prueba} className="bg-[#1a1a1a] px-4 py-2 text-[0.85rem] font-medium text-white disabled:opacity-40">
-                {prueba ? "Aplicar (desactiva el modo prueba)" : "Aplicar cambios"}
+                {prueba ? "Aplicar (desactiva el modo prueba)" : wa ? "Ya lo he enviado" : "Aplicar cambios"}
               </button>
             )}
             {conRespuesta && (

@@ -141,7 +141,15 @@ export async function postEvento({ url, key, vaultCharlas, comprobar = false, ho
         if (f) dest = { id: f.id, nombre: f.nombre, contacto: f.responsable || primerNombre(/\(([^)]+)\)/.exec(ev.fm.cliente ?? "")?.[1]), tel: telWa(f.responsable_tel || f.telefono), email: f.responsable_email || f.email, idioma: f.idioma === "es" ? "es" : "eu" };
       } else {
         const [c] = await rest(`charlas_centros?select=id,nombre,responsable,responsable_email,email_centro,euskera&nombre=eq.${encodeURIComponent(ev.ficha)}`);
-        if (c) dest = { id: c.id, nombre: c.nombre, contacto: c.responsable, email: c.responsable_email || c.email_centro, idioma: c.euskera === "no" ? "es" : "eu" };
+        if (c) {
+          // Un solo destinatario. Si quien ha escrito por última vez no es el responsable de la ficha, se le
+          // escribe a esa persona: es con quien se ha organizado la charla (26-12-2026, caso Iparragirre).
+          const correos = String(c.responsable_email ?? "").toLowerCase().split(/[\/;,\s]+/).filter((e) => e.includes("@"));
+          const [ult] = await rest(`charlas_mensajes?select=de&centro_id=eq.${c.id}&direccion=eq.entrante&order=fecha.desc&limit=1`);
+          const escribe = /[^\s<>]+@[^\s<>]+/.exec(String(ult?.de ?? "").toLowerCase())?.[0] ?? null;
+          const otra = escribe && !correos.includes(escribe);
+          dest = { id: c.id, nombre: c.nombre, contacto: otra ? String(ev.fm.contacto_dia ?? "") : c.responsable, email: otra ? escribe : correos[0] || c.email_centro, idioma: c.euskera === "no" ? "es" : "eu" };
+        }
       }
       if (!dest) {
         if (tocaD1) fila.d1_omitido = `sin ficha en el CRM («${ev.ficha}»)`;
@@ -183,8 +191,8 @@ export async function postEvento({ url, key, vaultCharlas, comprobar = false, ho
             }
             const texto = ev.carril === "charlas"
               ? (dest.idioma === "eu"
-                  ? `Kaixo ${nombre}:\n\nEskerrik asko berriro hitzaldiarengatik. Asko lagunduko lidake nola joan zen kontatzea; 3 minutu dira:\n${urlQuetal(fila.quetal_token ?? "TOKEN")}\n\nOndo izan,\nAlain`
-                  : `Hola ${nombre}:\n\nGracias otra vez por la charla. Me ayudaría mucho que me contases qué tal fue; son 3 minutos:\n${urlQuetal(fila.quetal_token ?? "TOKEN")}\n\nUn saludo,\nAlain`)
+                  ? `Kaixo${nombre ? ` ${nombre}` : ""}:\n\nEskerrik asko berriro hitzaldiarengatik. Asko lagunduko lidake nola joan zen kontatzea; 3 minutu dira:\n${urlQuetal(fila.quetal_token ?? "TOKEN")}\n\nOndo izan,\nAlain`
+                  : `Hola${nombre ? ` ${nombre}` : ""}:\n\nGracias otra vez por la charla. Me ayudaría mucho que me contases qué tal fue; son 3 minutos:\n${urlQuetal(fila.quetal_token ?? "TOKEN")}\n\nUn saludo,\nAlain`)
               : mensajeQuetal({ nombre, evento, idioma: dest.idioma, token: fila.quetal_token ?? "TOKEN" });
             const factura = ev.fm.factura_emitida ? `Factura emitida (${ev.fm.factura_emitida}).` : "Factura: no consta emitida en la nota del evento; si toca, emítela y mándala con este mensaje.";
             const nota = [

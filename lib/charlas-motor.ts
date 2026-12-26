@@ -75,6 +75,13 @@ export interface Centro {
   tipo?: string | null;
   responsable_cargo?: string | null;
   localidad?: string | null;
+  responsable_tel?: string | null;
+}
+
+/** Móvil español listo para wa.me (34 + 9 dígitos), o null si no es un móvil. */
+export function movilWhatsApp(tel: string | null | undefined): string | null {
+  const d = String(tel ?? "").replace(/\D/g, "").replace(/^00/, "").replace(/^34(?=\d{9}$)/, "");
+  return /^[67]\d{8}$/.test(d) ? `34${d}` : null;
 }
 
 export interface Decision {
@@ -406,7 +413,7 @@ export async function tareasPorFecha(opciones: { presupuestoMs: number; limite?:
 
   const { data: centros } = await supabase
     .from("charlas_centros")
-    .select("id, nombre, estado, euskera, responsable, responsable_email, email_centro, proxima_accion, fecha_proxima_accion, bloqueado_por, nivel_autonomia, mails_enviados, intentos_llamada, via, otros_formatos, tipo, responsable_cargo, localidad")
+    .select("id, nombre, estado, euskera, responsable, responsable_email, email_centro, proxima_accion, fecha_proxima_accion, bloqueado_por, nivel_autonomia, mails_enviados, intentos_llamada, via, otros_formatos, tipo, responsable_cargo, localidad, responsable_tel")
     .lte("fecha_proxima_accion", hoy())
     .not("estado", "like", "7%")
     .not("estado", "like", "8%")
@@ -524,7 +531,10 @@ export async function crearTarea(c: Centro, d0: Decision): Promise<"creada" | "s
     await supabase.from("charlas_tareas").insert({ ...base, contexto: { programada: true, resumen: etiqueta(d.tipo), clasificacion: d.tipo } });
     return;
   }
-  if (!destinatario) {
+  // Sin correo pero con el móvil del responsable: la conversación va por WhatsApp. La tarjeta trae el
+  // texto y el botón para abrirlo (26-12-2026: antes salía «Llamada» sin nada concreto que hacer).
+  const movil = !destinatario ? movilWhatsApp(c.responsable_tel) : null;
+  if (!destinatario && !movil) {
     await supabase.from("charlas_tareas").insert({
       ...base,
       tipo: "llamada_alain",
@@ -550,15 +560,27 @@ export async function crearTarea(c: Centro, d0: Decision): Promise<"creada" | "s
     if (pista) instrucciones += ` RECADO DE ${pista.nombre.toUpperCase()} PARA LOS CENTROS: "${pista.pista_para_centros}". Tenlo en cuenta si encaja (p. ej. que la actividad la puede cubrir la ayuda municipal), en una frase y sin inventar nada más.`;
   }
 
+  if (movil) instrucciones += ` OJO: no hay correo, se envía por WhatsApp a ${c.responsable ?? "la persona de contacto"}. En respuesta.cuerpo escribe SOLO el mensaje de WhatsApp: 2-4 frases, cercano, una sola pregunta fácil de contestar, sin asunto ni firma larga. Lo que la ficha dice que toca: "${c.proxima_accion ?? ""}".`;
+
   const r = await procesarConIA({
     centro: limpia,
     registro: (registro ?? []).slice(-40),
     hilo: (hilo ?? []).reverse(),
-    programada: { tipo: d.tipo, instrucciones, destinatario },
+    programada: { tipo: d.tipo, instrucciones, destinatario: destinatario ?? (movil ? `WhatsApp ${movil}` : null) },
     ...(d.tipo.startsWith("ayto_") ? { proposito: "ayto_programada" } : {}),
   });
 
   if (await tarjetaYaCreada("charlas_tareas", "centro_id", c.id, tiposDup)) return; // la IA tarda: otra pasada pudo crearla mientras tanto
+  if (movil) {
+    await supabase.from("charlas_tareas").insert({
+      ...base,
+      tipo: "llamada_alain",
+      nivel: "C",
+      contexto: { programada: true, resumen: `${etiqueta(d.tipo)} · por WhatsApp`, whatsapp: { telefono: movil, nombre: c.responsable ?? null, texto: r.respuesta?.cuerpo ?? "" } },
+      nota_para_alain: [c.proxima_accion ? `Lo que toca: ${c.proxima_accion}` : null, r.nota_para_alain].filter(Boolean).join(" · ") || null,
+    });
+    return;
+  }
   await supabase.from("charlas_tareas").insert({
     ...base,
     contexto: {
